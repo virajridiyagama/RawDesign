@@ -52,7 +52,7 @@ FM converter: `sinhala-unicode-coverter` (MIT). Fonts: Noto Sans Sinhala, Noto S
 
 ## Hosting and updates
 
-The host runs `npm install && npm run build`, then `npm start` (Node 22.9 or newer).
+The host runs `npm install --include=dev && npm run build`, then `npm start` (Node 22.9 or newer).
 
 Set these on the host, never in the repository: `MONGODB_URI`, `JWT_SECRET`, `FREE_LIMIT`. The host supplies `PORT`.
 
