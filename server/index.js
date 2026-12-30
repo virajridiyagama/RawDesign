@@ -9,14 +9,18 @@ if (!MONGODB_URI || !JWT_SECRET || JWT_SECRET.length < 24) {
   console.error('Set MONGODB_URI and a JWT_SECRET of at least 24 characters (see .env.example).')
   process.exit(1)
 }
-try { await mongoose.connect(MONGODB_URI) } catch (e) {
-  if (!/querySrv|ENOTFOUND|ECONNREFUSED/.test(e.message)) throw e
-  usePublicDns()
-  await mongoose.connect(MONGODB_URI)
+// No top-level await: some hosts load this file with require(), which cannot wait for it.
+async function main() {
+  try { await mongoose.connect(MONGODB_URI) } catch (e) {
+    if (!/querySrv|ENOTFOUND|ECONNREFUSED/.test(e.message)) throw e
+    usePublicDns()
+    await mongoose.connect(MONGODB_URI)
+  }
+  createApp({
+    jwtSecret: JWT_SECRET, freeLimit: Number(FREE_LIMIT), aiFree: Number(AI_FREE_LIMIT), aiPro: Number(AI_PRO_LIMIT),
+    makeImage: createImageMaker({ key: GEMINI_API_KEY, model: AI_IMAGE_MODEL || undefined }),
+  }).listen(PORT, () => console.log(`RawDesign on http://localhost:${PORT}`))
+  const tidy = () => cleanUploads().then((n) => n && console.log(`Removed ${n} old library pictures.`), (e) => console.error('cleanup:', e.message))
+  tidy(); setInterval(tidy, 6 * 3600000).unref()
 }
-createApp({
-  jwtSecret: JWT_SECRET, freeLimit: Number(FREE_LIMIT), aiFree: Number(AI_FREE_LIMIT), aiPro: Number(AI_PRO_LIMIT),
-  makeImage: createImageMaker({ key: GEMINI_API_KEY, model: AI_IMAGE_MODEL || undefined }),
-}).listen(PORT, () => console.log(`RawDesign on http://localhost:${PORT}`))
-const tidy = () => cleanUploads().then((n) => n && console.log(`Removed ${n} old library pictures.`), (e) => console.error('cleanup:', e.message))
-tidy(); setInterval(tidy, 6 * 3600000).unref()
+main().catch((e) => { console.error(e.message); process.exit(1) })
