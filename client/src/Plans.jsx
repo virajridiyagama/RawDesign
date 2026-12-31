@@ -15,6 +15,9 @@ const ROWS = [
   [L('Files වල RawDesign ලකුණ', 'RawDesign mark on files'), L('තියෙනවා', 'Yes'), L('නැහැ', 'No')],
   [L('Word download', 'Word download'), '—', '✓'],
   [L('Paper එකේ logo, පිළිතුරු පත්‍රය', 'Logo on papers, answer sheet'), '—', '✓'],
+  [L('Marking scheme හදන එක සහ බලන එක', 'Writing and viewing marking schemes'), '✓', '✓'],
+  [L('Marking scheme download (PDF, Word)', 'Marking scheme download (PDF, Word)'), '—', '✓'],
+  [L('ප්‍රශ්න බැංකුවේ ප්‍රශ්න', 'Questions in the question bank'), '50', '2000'],
   [L('A/L Science templates', 'A/L science templates'), '—', '✓'],
   [L('Brand kit, Resize, background අයින් කිරීම', 'Brand kit, resize, background removal'), '—', '✓'],
 ]

@@ -1,4 +1,4 @@
-import { SECTION_TYPES, hasParts, newPaper, newPart, newSection, uid } from '../../../shared/paper.js'
+import { SECTION_TYPES, emptied, newPaper, newPart, newSection, uid } from '../../../shared/paper.js'
 
 // Ready-made layouts. The few questions in them are only examples to type over.
 const q = (text, options, more) => ({ id: uid(), text, options, ...more })
@@ -142,8 +142,67 @@ dress('al1', 'badge', 'මුද්‍රා A/L පත්‍රය', 'a', { sty
 dress('mathsp', 'wave', 'රැල්ල ප්‍රාථමික පත්‍රය', 'p', { style: 'wave', accent: '#be185d', border: 'dots', borderColor: '#be185d' })
 dress('spot', 'note', 'Highlight ඉක්මන් පරීක්ෂණය', 'x', { style: 'note', accent: '#c2410c' })
 
-export const GROUPS = { p: '1 – 5 ශ්‍රේණි', m: '6 – 9 ශ්‍රේණි', o: 'O/L', a: 'A/L', x: 'වෙනත්' }
-export const GRADES = { p: [1, 2, 3, 4, 5], m: [6, 7, 8, 9], o: [10, 11], a: [12, 13], x: [] }
+// ---- term tests and model papers, with the header in two languages ----
+const heads = (l, si, en) => Object.fromEntries(Object.keys(si).flatMap((k) => { const [a, b] = l === 'en' ? [en, si] : [si, en]; return [[k, a[k]], [k + '2', b[k]]] }))
+const term = (l, exam, more) => ({ ...heads(l, { school: 'ඔබේ ආයතනයේ නම', exam: exam[0], subject: 'භෞතික විද්‍යාව', time: exam[2] }, { school: 'Your Institute Name', exam: exam[1], subject: 'Physics', time: exam[3] }), grade: l === 'en' ? 'Grade 13' : '13 ශ්‍රේණිය', ...more })
+const ten = (l) => { const t = T(l); return [
+  pick(t('පහත රාශි අතුරෙන් දෛශික රාශිය කුමක් ද?', 'Which of the following is a vector quantity?'), t(['වේගය', 'ස්කන්ධය', 'කාර්යය', 'ගම්‍යතාව', 'ශක්තිය'], ['Speed', 'Mass', 'Work', 'Momentum', 'Energy']), 4),
+  pick(t('පීඩනයේ මාන මොනවා ද?', 'What are the dimensions of pressure?'), ['$M L T^{-2}$', '$M L^{-1} T^{-2}$', '$M L^{2} T^{-2}$', '$M L^{-2} T^{-2}$', '$M L T^{-1}$'], 2),
+  pick(t('නිශ්චලතාවයෙන් ආරම්භ කරන මෝටර් රථයක් $2 m s^{-2}$ ඒකාකාර ත්වරණයෙන් ගමන් කරයි. පළමු තත්පර 5 තුළ එය ගමන් කරන දුර කොපමණ ද?', 'A car starts from rest and moves with a uniform acceleration of $2 m s^{-2}$. How far does it travel in the first 5 seconds?'), ['5 m', '10 m', '20 m', '25 m', '50 m'], 4),
+  pick(t('ව’නියර් කැලිපරයක ප්‍රධාන පරිමාණයේ කුඩාම බෙදුම 1 mm වේ. ව’නියර් බෙදුම් 10ක් ප්‍රධාන පරිමාණයේ බෙදුම් 9කට සමාන නම් එහි කුඩාම මිනුම කුමක් ද?', 'The smallest division on the main scale of a vernier calliper is 1 mm. Ten vernier divisions are equal to 9 main scale divisions. What is its least count?'), ['0.01 mm', '0.05 mm', '0.1 mm', '0.5 mm', '1 mm'], 3),
+  said(l), root(l),
+  pick(t('$6 Ω$ සහ $3 Ω$ ප්‍රතිරෝධක දෙකක් සමාන්තරගත ව සම්බන්ධ කළ විට සමක ප්‍රතිරෝධය කොපමණ ද?', 'Resistors of $6 Ω$ and $3 Ω$ are connected in parallel. What is the equivalent resistance?'), ['$2 Ω$', '$3 Ω$', '$4.5 Ω$', '$6 Ω$', '$9 Ω$'], 1),
+  pick(t('ජලය 0.5 kg ක උෂ්ණත්වය 10 K කින් ඉහළ නැංවීමට අවශ්‍ය තාප ප්‍රමාණය කොපමණ ද? (ජලයේ විශිෂ්ට තාප ධාරිතාව $4200 J kg^{-1} K^{-1}$)', 'How much heat is needed to raise the temperature of 0.5 kg of water by 10 K? (Specific heat capacity of water $4200 J kg^{-1} K^{-1}$)'), ['2.1 kJ', '4.2 kJ', '21 kJ', '42 kJ', '210 kJ'], 3),
+] }
+const model = (l, paperNo, time) => ({ school: T(l)('ඔබේ පන්තියේ නම', 'Your class name'), exam: T(l)('උසස් පෙළ Model Paper 01', 'A/L Model Paper 01'), grade: '2027 A/L', subject: T(l)('භෞතික විද්‍යාව', 'Physics'), paperNo, time: T(l)(...time), by: T(l)('ගුරුවරයාගේ නම', "Teacher's name") })
+const rules = (l) => T(l)(['**සියලුම** ප්‍රශ්නවලට පිළිතුරු සපයන්න.', 'එක් එක් ප්‍රශ්නයට (1), (2), (3), (4), (5) පිළිතුරුවලින් **නිවැරදි හෝ ඉතාමත් ගැළපෙන** පිළිතුර තෝරන්න.', '**ගණක යන්ත්‍ර භාවිතයට ඉඩ දෙනු නොලැබේ.** $(g = 10 m s^{-2})$'], ['Answer **all** the questions.', 'For each question choose the **correct or most appropriate** answer from (1), (2), (3), (4), (5).', '**Calculators are not allowed.** $(g = 10 m s^{-2})$'])
+const written = (text, marks, parts, more) => ask(text, { marks, parts: parts.map(([x, lines, ans, m, extra]) => ({ ...part(x, lines), ans, marks: m, ...extra })), ...more })
+const spring = (l) => { const t = T(l); return written(t('සැහැල්ලු දුන්නක දිගුව $x$ සහ එහි එල්ලන බර $W$ අතර සම්බන්ධය සෙවීමට සිසුවෙක් පරීක්ෂණයක් සැලසුම් කරයි.', 'A student plans an experiment to find how the extension $x$ of a light spring depends on the load $W$ hung from it.'), '20', [
+  [t('දුන්නේ දිගුව මැනීමට සුදුසු උපකරණයක් නම් කරන්න.', 'Name a suitable instrument to measure the extension.'), 1, t('මීටර කෝදුව', 'Metre rule'), '4'],
+  [t('$W$ සහ $x$ අතර සම්බන්ධය දුනු නියතය $k$ ඇසුරෙන් ලියන්න.', 'Write the relation between $W$ and $x$ using the spring constant $k$.'), 1, '$W = kx$', '4'],
+  [t('බලාපොරොත්තු වන ප්‍රස්තාරය පහත අක්ෂ මත ඇඳ අක්ෂ නම් කරන්න.', 'Sketch the graph you expect on the axes below and label the axes.'), 9, t('මූල ලක්ෂ්‍යය හරහා යන සරල රේඛාවක්. තිරස් අක්ෂය $x$, සිරස් අක්ෂය $W$.', 'A straight line through the origin, with $x$ on the horizontal axis and $W$ on the vertical axis.'), '6', { fill: 'axes' }],
+  [t('ප්‍රස්තාරයෙන් $k$ ලබා ගන්නේ කෙසේ ද?', 'How is $k$ found from the graph?'), 2, t('ප්‍රස්තාරයේ අනුක්‍රමණය $k$ ට සමාන වේ.', 'The gradient of the graph is equal to $k$.'), '6']]) }
+const pendulum = (l) => { const t = T(l); return written(t('සරල අවලම්බයක් භාවිතයෙන් ගුරුත්වජ ත්වරණය $g$ සෙවීමේ පරීක්ෂණයක් සලකන්න.', 'Consider an experiment to find the acceleration due to gravity $g$ using a simple pendulum.'), '20', [
+  [t('අවශ්‍ය මිනුම් උපකරණ දෙකක් නම් කරන්න.', 'Name two measuring instruments needed.'), 2, t('මීටර කෝදුව, විරාම ඔරලෝසුව', 'Metre rule, stop watch'), '4'],
+  [t('දෝලන 20ක කාලය මනින්නේ ඇයි?', 'Why is the time for 20 oscillations measured?'), 2, t('කාලය මැනීමේ භාගික දෝෂය අඩු කිරීමට.', 'To reduce the fractional error in the time.'), '6'],
+  [t('$T^{2}$ සහ $l$ අතර සම්බන්ධය ලියන්න.', 'Write the relation between $T^{2}$ and $l$.'), 2, '$T^{2} = \\frac{4π^{2} l}{g}$', '4'],
+  [t('$l$ ට එදිරි ව $T^{2}$ ප්‍රස්තාරය මෙහි අඳින්න.', 'Plot $T^{2}$ against $l$ here.'), 9, t('මූල ලක්ෂ්‍යය හරහා යන සරල රේඛාවක්.', 'A straight line through the origin.'), '6', { fill: 'graph' }]]) }
+const essays = (l) => { const t = T(l); return [
+  written(t('සුමට තිරස් තලයක් මත නිශ්චල ව ඇති 2 kg වස්තුවක් $10 N$ තිරස් බලයකින් අදිනු ලැබේ.', 'A 2 kg block at rest on a smooth horizontal surface is pulled with a horizontal force of $10 N$.'), '30', [
+    [t('වස්තුවේ ත්වරණය සොයන්න.', 'Find the acceleration of the block.'), 0, '$a = \\frac{F}{m} = 5 m s^{-2}$', '10'], [t('තත්පර 4කට පසු එහි ප්‍රවේගය සොයන්න.', 'Find its velocity after 4 seconds.'), 0, '$v = u + at = 20 m s^{-1}$', '10'], [t('එම කාලය තුළ බලය කළ කාර්යය සොයන්න.', 'Find the work done by the force in that time.'), 0, '$s = 40 m$, $W = Fs = 400 J$', '10']]),
+  written(t('විද්‍යුත් ගාමක බලය $12 V$ සහ අභ්‍යන්තර ප්‍රතිරෝධය $1 Ω$ වන කෝෂයකට $5 Ω$ ප්‍රතිරෝධකයක් සම්බන්ධ කර ඇත.', 'A cell of e.m.f. $12 V$ and internal resistance $1 Ω$ is connected to a $5 Ω$ resistor.'), '30', [
+    [t('පරිපථයේ ධාරාව සොයන්න.', 'Find the current in the circuit.'), 0, '$I = \\frac{12}{5 + 1} = 2 A$', '15'], [t('ප්‍රතිරෝධකයේ උත්සර්ජනය වන ක්ෂමතාව සොයන්න.', 'Find the power dissipated in the resistor.'), 0, '$P = I^{2} R = 20 W$', '15']]),
+  written(t('උෂ්ණත්වය 80 °C වන ජලය 1 kg ක් උෂ්ණත්වය 20 °C වන ජලය 1 kg ක් සමඟ මිශ්‍ර කරනු ලැබේ. පරිසරයට තාපය හානි නොවේ.', '1 kg of water at 80 °C is mixed with 1 kg of water at 20 °C. No heat is lost to the surroundings.'), '30', [
+    [t('මිශ්‍රණයේ අවසාන උෂ්ණත්වය සොයන්න.', 'Find the final temperature of the mixture.'), 0, '50 °C', '15'], [t('ප්‍රායෝගික ව ලැබෙන අගය මීට අඩු වීමට හේතුවක් දෙන්න.', 'Give a reason why the value found in practice is lower.'), 0, t('බඳුනට සහ පරිසරයට තාපය හානි වීම.', 'Heat is lost to the container and the surroundings.'), '15']], { or: true }),
+] }
+const PART_A = ['A කොටස – ව්‍යුහගත රචනා', 'Part A – Structured Essay']
+const PART_B = ['B කොටස – රචනා', 'Part B – Essay']
+const EIGHT = [4, { n: 8, or: [5, 7] }]
+const paper2 = (l) => { const t = T(l); return [S('structured', t(...PART_A), [spring(l), pendulum(l)]), S('essay', t(...PART_B), essays(l), { newPage: true })] }
+const cover = (l) => T(l)(['මෙම ප්‍රශ්න පත්‍රය **A** සහ **B** යන කොටස් දෙකකින් සමන්විත වේ.', '**A කොටස:** **සියලුම** ප්‍රශ්නවලට මෙම පත්‍රයේම පිළිතුරු සපයන්න. දී ඇති ඉඩ ප්‍රමාණවත් බව සලකන්න.', '**B කොටස:** ප්‍රශ්න **හතරකට** පමණක් පිළිතුරු සපයන්න. මේ සඳහා වෙනම කඩදාසි භාවිත කරන්න.', 'කාලය අවසන් වූ පසු A කොටස උඩින් තබා කොටස් දෙකම එකට අමුණා භාර දෙන්න.', 'ගණක යන්ත්‍ර භාවිතයට ඉඩ දෙනු නොලැබේ. $(g = 10 m s^{-2})$'], ['This paper has two parts, **A** and **B**.', '**Part A:** answer **all** the questions on this paper itself. The space given is enough.', '**Part B:** answer **four** questions only. Use separate sheets of paper.', 'At the end, tie both parts together with Part A on top and hand them over.', 'Calculators are not allowed. $(g = 10 m s^{-2})$'])
+
+STARTERS.push(
+  { key: 'term1', group: 't', full: [50], name: 'වාර විභාග I – MCQ (දෙබස header)', note: 'සිංහල + English header, ප්‍රශ්න 50, පිළිතුරු 5', make: (l) => make({ lang: l, style: 'term', accent: '#0d1438' }, term(l, ['තෙවන වාර පරීක්ෂණය – 2027', 'Third Term Test – 2027', 'පැය දෙකයි', 'Two hours'], { paperNo: 'I', code: T(l)('01 S I', '01 E I') }), rules(l), [S('mcq', T(l)('නිවැරදි හෝ ඉතාමත් ගැළපෙන පිළිතුර තෝරන්න.', 'Choose the correct or most appropriate answer.'), ten(l))]) },
+  { key: 'term2', group: 't', full: EIGHT, name: 'වාර විභාග II – cover පිටුව සමඟ', note: 'උපදෙස්, පරීක්ෂකගේ වගු, ලකුණු තීරුව, (A) / (B) තේරීම්', make: (l) => make({ lang: l, style: 'term', accent: '#0d1438', name: true, cover: true, noWrite: true, numbers: 'two' }, term(l, ['තෙවන වාර පරීක්ෂණය – 2027', 'Third Term Test – 2027', 'පැය තුනයි', 'Three hours'], { paperNo: 'II', code: T(l)('01 S II', '01 E II'), reading: T(l)('විනාඩි 10', '10 minutes') }), cover(l), paper2(l)) },
+  { key: 'board1', group: 't', full: [50], name: 'සරල වාර විභාග I – MCQ', note: 'ලොකු විෂය කොටුව, (01) අංක. English medium එකටත් හොඳයි', make: (l) => make({ lang: l, style: 'board', numbers: 'round' }, term(l, ['තෙවන වාර පරීක්ෂණය – 2027', 'Third Term Test – 2027', 'පැය දෙකයි', '2 hours'], { paperNo: 'I', grade: T(l)('12 ශ්‍රේණිය', 'Grade 12') }), rules(l).slice(0, 2), [S('mcq', T(l)('සියලුම ප්‍රශ්නවලට පිළිතුරු සපයන්න.', 'Answer all the questions.'), ten(l))]) },
+  { key: 'board2', group: 't', full: EIGHT, name: 'සරල වාර විභාග II – ව්‍යුහගත + රචනා', note: 'A සහ B කොටස්, ප්‍රස්තාර ඉඩ, (01) අංක', make: (l) => make({ lang: l, style: 'board', numbers: 'round' }, term(l, ['තෙවන වාර පරීක්ෂණය – 2027', 'Third Term Test – 2027', 'පැය තුනයි', '3 hours'], { paperNo: 'II', grade: T(l)('12 ශ්‍රේණිය', 'Grade 12') }), cover(l).slice(1, 3), paper2(l)) },
+  { key: 'model1', group: 't', full: [50], name: 'මගේ model paper – MCQ', note: 'ඔබේ නම header එකේ, පාට වෙනස් කරන්න පුළුවන්', make: (l) => make({ lang: l, style: 'model', accent: '#0f5a50', numbers: 'two' }, model(l, 'I', ['පැය 2', '2 hours']), rules(l).slice(1), [S('mcq', T(l)('නිවැරදි පිළිතුර තෝරන්න.', 'Choose the correct answer.'), ten(l))]) },
+  { key: 'model2', group: 't', full: [4, { n: 6, or: [3, 5] }], name: 'මගේ model paper – රචනා', note: 'සැකසුවේ ... නම, ප්‍රස්තාර අක්ෂ, (A) / (B) තේරීම්', make: (l) => make({ lang: l, style: 'model', accent: '#0d1438', numbers: 'two' }, model(l, 'II', ['පැය 3', '3 hours']), [], paper2(l)) },
+  { key: 'scheme1', group: 't', full: [40, 5], scheme: true, name: 'Marking scheme (පිළිතුරු පත්‍රය)', note: 'පිළිතුරු වගුව, අපේක්ෂණය, ලකුණු බෙදීම. "පිළිතුරු" tab එකේ', make: (l) => { const t = T(l); const p = make({ lang: l, style: 'term', accent: '#0d1438' }, { ...term(l, ['අ.පො.ස. (සාමාන්‍ය පෙළ) පෙරහුරු පරීක්ෂණය', 'G.C.E. (Ordinary Level) Practice Test', 'පැය තුනයි', 'Three hours'], { paperNo: 'I, II', code: '', grade: t('11 ශ්‍රේණිය', 'Grade 11') }), subject: t('විද්‍යාව', 'Science'), subject2: t('Science', 'විද්‍යාව') }, [t('**සියලුම** ප්‍රශ්නවලට පිළිතුරු සපයන්න.', 'Answer **all** questions.')], [
+    S('mcq', t('I පත්‍රය – නිවැරදි පිළිතුර තෝරන්න.', 'Paper I – Choose the correct answer.'), [
+      pick(t('ශාක පත්‍රවල කොළ පාටට හේතුව කුමක් ද?', 'What gives leaves their green colour?'), t(['හරිතප්‍රද', 'හිමොග්ලොබින්', 'මෙලනින්', 'පිෂ්ටය'], ['Chlorophyll', 'Haemoglobin', 'Melanin', 'Starch']), 1),
+      pick(t('සාමාන්‍ය වායුගෝලීය පීඩනයේ දී ජලයේ තාපාංකය කීය ද?', 'What is the boiling point of water at normal atmospheric pressure?'), ['0 °C', '50 °C', '100 °C', '200 °C'], 3),
+      pick(t('විද්‍යුත් ධාරාව මනින උපකරණය කුමක් ද?', 'Which instrument measures electric current?'), t(['වෝල්ට්මීටරය', 'ඇමීටරය', 'උෂ්ණත්වමානය', 'තුලාව'], ['Voltmeter', 'Ammeter', 'Thermometer', 'Balance']), 2),
+      pick(t('පරමාණුක ක්‍රමාංකය 6 වන මූලද්‍රව්‍යය කුමක් ද?', 'Which element has the atomic number 6?'), t(['හයිඩ්‍රජන්', 'ඔක්සිජන්', 'නයිට්‍රජන්', 'කාබන්'], ['Hydrogen', 'Oxygen', 'Nitrogen', 'Carbon']), 4)]),
+    S('essay', t('II පත්‍රය – රචනා', 'Paper II – Essay'), [ask(t('ශාකවල ආහාර නිපදවීම පිළිබඳ පහත ප්‍රශ්නවලට පිළිතුරු සපයන්න.', 'Answer these questions on how plants make food.'), { marks: '10',
+      aim: t('ප්‍රභාසංස්ලේෂණය පිළිබඳ අවබෝධය මැන බැලීම.', 'To test the understanding of photosynthesis.'), outcomes: t('ප්‍රභාසංස්ලේෂණයට අවශ්‍ය සාධක නම් කරයි.\nක්‍රියාවලිය වචන සමීකරණයකින් දක්වයි.', 'Names the factors needed for photosynthesis.\nShows the process as a word equation.'), note: t('වෙනත් නිවැරදි පිළිතුරුවලට ද ලකුණු ලබා දෙන්න.', 'Give marks for other correct answers too.'),
+      parts: [{ ...part(t('ප්‍රභාසංස්ලේෂණයට අවශ්‍ය සාධක හතරක් ලියන්න.', 'Write four factors needed for photosynthesis.'), 0), marks: '4', points: [{ id: uid(), text: t('ආලෝකය, ජලය, කාබන් ඩයොක්සයිඩ්, හරිතප්‍රද (එකකට ලකුණු 1 බැගින්)', 'Light, water, carbon dioxide, chlorophyll (1 mark each)'), marks: '4' }] },
+        { ...part(t('ක්‍රියාවලිය වචන සමීකරණයකින් දක්වන්න.', 'Show the process as a word equation.'), 0), marks: '6', points: [{ id: uid(), text: t('කාබන් ඩයොක්සයිඩ් + ජලය → ග්ලූකෝස් + ඔක්සිජන්', 'Carbon dioxide + water → glucose + oxygen'), marks: '4' }, { id: uid(), text: t('ආලෝකය සහ හරිතප්‍රද ඊතලය මත දැක්වීම', 'Light and chlorophyll shown on the arrow'), marks: '2' }] }] })]),
+  ]); return { ...p, scheme: { questions: true, notes: t('නිවැරදි පිළිතුරුවලට පමණක් ලකුණු දෙන්න.\nසිසුවා පිළිතුරු දෙකක් ලකුණු කර ඇත්නම් ලකුණු නොදෙන්න.', 'Give marks for correct answers only.\nGive no marks when two answers are marked.') } } } },
+)
+
+export const GROUPS = { t: 'වාර විභාග / Model', p: '1 – 5 ශ්‍රේණි', m: '6 – 9 ශ්‍රේණි', o: 'O/L', a: 'A/L', x: 'වෙනත්' }
+export const GRADES = { t: [6, 7, 8, 9, 10, 11, 12, 13], p: [1, 2, 3, 4, 5], m: [6, 7, 8, 9], o: [10, 11], a: [12, 13], x: [] }
 const MIDDLE = [['සිංහල', 'Sinhala'], ['ඉංග්‍රීසි', 'English'], ['ගණිතය', 'Mathematics'], ['විද්‍යාව', 'Science'], ['ඉතිහාසය', 'History'], ['බුද්ධ ධර්මය', 'Buddhism'], ['කතෝලික ධර්මය', 'Catholicism'], ['ක්‍රිස්තියානි ධර්මය', 'Christianity'], ['සෛව නෙරි', 'Saivism'], ['ඉස්ලාම්', 'Islam'], ['දෙමළ', 'Tamil'], ['භූගෝල විද්‍යාව', 'Geography'], ['පුරවැසි අධ්‍යාපනය', 'Civic Education'], ['සෞඛ්‍යය හා ශාරීරික අධ්‍යාපනය', 'Health & Physical Education'], ['තොරතුරු හා සන්නිවේදන තාක්ෂණය', 'ICT'], ['චිත්‍ර', 'Art'], ['සංගීතය', 'Music'], ['නර්තනය', 'Dancing'], ['නාට්‍ය හා රංග කලාව', 'Drama & Theatre']]
 export const SUBJECTS = {
   p: [['සිංහල', 'Sinhala'], ['ගණිතය', 'Mathematics'], ['පරිසරය', 'Environment'], ['ඉංග්‍රීසි', 'English'], ['දෙමළ', 'Tamil'], ['බුද්ධ ධර්මය', 'Buddhism'], ['කතෝලික ධර්මය', 'Catholicism'], ['ක්‍රිස්තියානි ධර්මය', 'Christianity'], ['සෛව නෙරි', 'Saivism'], ['ඉස්ලාම්', 'Islam'], ['සෞන්දර්යය', 'Aesthetics']],
@@ -152,16 +211,12 @@ export const SUBJECTS = {
   a: [['සංයුක්ත ගණිතය', 'Combined Mathematics'], ['භෞතික විද්‍යාව', 'Physics'], ['රසායන විද්‍යාව', 'Chemistry'], ['ජීව විද්‍යාව', 'Biology'], ['කෘෂි විද්‍යාව', 'Agricultural Science'], ['තොරතුරු හා සන්නිවේදන තාක්ෂණය', 'ICT'], ['ව්‍යාපාර අධ්‍යයනය', 'Business Studies'], ['ගිණුම්කරණය', 'Accounting'], ['ආර්ථික විද්‍යාව', 'Economics'], ['ව්‍යාපාර සංඛ්‍යානය', 'Business Statistics'], ['සිංහල', 'Sinhala'], ['ඉංග්‍රීසි', 'English'], ['ඉතිහාසය', 'History'], ['භූගෝල විද්‍යාව', 'Geography'], ['දේශපාලන විද්‍යාව', 'Political Science'], ['තර්ක ශාස්ත්‍රය හා විද්‍යාත්මක ක්‍රමය', 'Logic & Scientific Method'], ['සන්නිවේදනය හා මාධ්‍ය අධ්‍යයනය', 'Communication & Media Studies'], ['බෞද්ධ ශිෂ්ටාචාරය', 'Buddhist Civilization'], ['බුද්ධ ධර්මය', 'Buddhism'], ['චිත්‍ර', 'Art'], ['සංගීතය', 'Music'], ['නර්තනය', 'Dancing'], ['නාට්‍ය හා රංග කලාව', 'Drama & Theatre'], ['ගෘහ ආර්ථික විද්‍යාව', 'Home Economics'], ['ඉංජිනේරු තාක්ෂණවේදය', 'Engineering Technology'], ['ජෛව පද්ධති තාක්ෂණවේදය', 'Bio-systems Technology'], ['තාක්ෂණවේදය සඳහා විද්‍යාව', 'Science for Technology'], ['සාමාන්‍ය පොදු පරීක්ෂණය', 'Common General Test'], ['සාමාන්‍ය ඉංග්‍රීසි', 'General English']],
   x: MIDDLE,
 }
+SUBJECTS.t = [...SUBJECTS.a, ...SUBJECTS.o].filter(([, en], i, all) => all.findIndex((x) => x[1] === en) === i)
 
-// The same layout with the example questions taken out and the usual number of empty ones put in.
-function emptied(paper, full) {
-  const bare = (q, type) => ({ ...q, id: uid(), text: '', image: undefined, correct: null, ...(q.options && { options: q.options.map(() => '') }), ...(q.statements && { statements: type === 'multi' ? ['', '', '', ''] : undefined }), ...(q.choices && { choices: '' }), ...('answer' in q && { answer: '' }), ...(hasParts(type) && { parts: q.parts.map((p) => ({ ...p, id: uid(), text: '', subs: p.subs.map((x) => ({ ...x, id: uid(), text: '', items: (x.items || []).map((t) => ({ ...t, id: uid(), text: '' })) })) })) }) })
-  return { ...paper, header: { ...paper.header, topic: '' }, sections: paper.sections.map((s, i) => ({ ...s, passage: '', words: '', table: s.table && { ...s.table, head: s.table.head.map(() => ''), cells: [] }, questions: Array.from({ length: s.questions.length ? full?.[i] || s.questions.length : 0 }, () => bare(s.questions[0], s.type)) })) }
-}
 export function fromStarter(starter, lang, { grade, subject } = {}) {
   let paper = starter.make(lang)
   const l = paper.settings.lang
-  if (subject && subject[l === 'en' ? 1 : 0] !== paper.header.subject) paper = { ...emptied(paper, starter.full), header: { ...paper.header, topic: '', subject: subject[l === 'en' ? 1 : 0] } }
+  if (subject && subject[l === 'en' ? 1 : 0] !== paper.header.subject) paper = { ...emptied(paper, starter.full), header: { ...paper.header, topic: '', code: starter.group === 't' ? '' : paper.header.code, subject: subject[l === 'en' ? 1 : 0], subject2: paper.header.subject2 && subject[l === 'en' ? 0 : 1] } }
   if (grade) paper = { ...paper, header: { ...paper.header, grade: l === 'en' ? `Grade ${grade}` : `${grade} ශ්‍රේණිය` } }
   return paper
 }

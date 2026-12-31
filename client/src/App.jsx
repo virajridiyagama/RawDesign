@@ -4,6 +4,7 @@ import { TRIAL_DAYS } from './content.jsx'
 import { BRAND, Logo } from './brand.jsx'
 import { lang, setLang, tr } from './i18n.js'
 import Converter from './Converter.jsx'
+import { nextPaper, withMine } from '../../shared/paper.js'
 import Dashboard, { KINDS } from './Dashboard.jsx'
 import Designer from './Designer.jsx'
 import { forgetLibrary } from './Library.jsx'
@@ -210,7 +211,7 @@ export default function App() {
       </TypingContext.Provider>
     )
   }
-  const side = [['home', 'home', tr('මුල් පිටුව')], ['projects', 'folder', tr('මගේ වැඩ')], ['papers', 'pencil', tr('ප්‍රශ්න පත්‍ර')], ['templates', 'grid', 'Templates'], ['uploads', 'upload', tr('මගේ uploads')], ['ai', 'spark', tr('AI පින්තූර')], ['convert', 'font', 'FM → Unicode'], ['pro', 'crown', user.trial ? tr('Trial: දවස් {0}', user.trial) : user.pro ? 'Pro (active)' : tr('Pro ගන්න')]]
+  const side = [['home', 'home', tr('මුල් පිටුව')], ['projects', 'folder', tr('මගේ වැඩ')], ['papers', 'pencil', tr('ප්‍රශ්න පත්‍ර')], ['bank', 'book', tr('ප්‍රශ්න බැංකුව')], ['templates', 'grid', 'Templates'], ['uploads', 'upload', tr('මගේ uploads')], ['ai', 'spark', tr('AI පින්තූර')], ['convert', 'font', 'FM → Unicode'], ['pro', 'crown', user.trial ? tr('Trial: දවස් {0}', user.trial) : user.pro ? 'Pro (active)' : tr('Pro ගන්න')]]
 
   return (
     <TypingContext.Provider value={sinhala}>
@@ -229,7 +230,8 @@ export default function App() {
         {sinhala && doc && <p className="hint">{tr('Singlish වලින් ගහලා space ඔබන්න: amma → අම්ම, ammaa → අම්මා, paasala → පාසල. (th=ත, t=ට, dh=ද, d=ඩ, A=ඇ, uu=ඌ, oo=ඕ, x=ං)')}</p>}
         {doc ? <Editor doc={doc} setDoc={setDoc} back={back} leaveRef={leaveRef} refreshUser={refreshUser} onError={setError} />
           : page === 'convert' ? <Converter />
-          : <Dashboard key={page} view={page} lang={lang} go={go} user={user} refreshUser={refreshUser} open={open} onError={setError} createPaper={(data) => begin({ type: 'paper', title: '', data })}
+          : <Dashboard key={page} view={page} lang={lang} go={go} user={user} refreshUser={refreshUser} open={open} onError={setError} createPaper={(data, dirty, look) => begin({ type: 'paper', title: '', data: withMine(data, user.mine, look), dirty })}
+            createNext={(id) => api('/docs/' + id).then((d) => begin({ type: 'paper', ...nextPaper(d.data, d.title), dirty: true }), (e) => setError(e.message))}
             createBlank={(w, h) => begin({ type: 'design', title: '', data: blankDesign(w, h) })} createWith={(w, h, url) => begin({ type: 'design', title: '', data: withBackground(blankDesign(w, h), url), dirty: true })} createFrom={(t) => begin({ type: 'design', title: t.name, data: t.make(t.color), dirty: true })} />}
       </main>
       </div>}

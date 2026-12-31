@@ -4,6 +4,7 @@ import PaperArt from './PaperArt.jsx'
 import SInput from './SInput.jsx'
 import { Plans, Questions } from './site.jsx'
 import Thumb from './Thumb.jsx'
+import { Film } from './Tutorial.jsx'
 import { LAYOUTS, PALETTES } from './templates.js'
 
 const F = (title, subtitle, grade) => ({ title, subtitle, grade, name: tr('ගුරුවරයාගේ නම'), footer: tr('ඔබේ ආයතනය') })
@@ -127,6 +128,7 @@ export default function Landing({ onAuth }) {
   return (
     <div className="landing">
       <Slideshow onAuth={onAuth} />
+      <section className="inner film-part" id="tutorial"><h2>{tr('Paper එකක් හදන හැටි')}</h2><p>{tr('විනාඩියකින් බලන්න: text එක paste කරන තැන ඉඳන් PDF එක වෙනකම්.')}</p><Film /></section>
       <Features />
       <TryTyping />
       <Gallery onAuth={onAuth} />

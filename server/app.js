@@ -5,8 +5,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import jwt from 'jsonwebtoken'
+import { normalizePaper } from '../shared/paper.js'
 import mongoose from 'mongoose'
 import { RATIOS } from './ai.js'
+import { bankRoutes } from './bank.js'
 import { paperToDocx } from './docx.js'
 import { Activity, Doc, RequestLog, Setting, Upload, User } from './models.js'
 
@@ -44,6 +46,7 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
   })
   app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 1500, standardHeaders: true, legacyHeaders: false, message: { error: 'ටිකක් ඉඳලා ආයෙත් බලන්න.' } }))
   app.use('/api/docs', express.json({ limit: '10mb' })) // designs carry their photos
+  app.use('/api/questions', express.json({ limit: '10mb' }))
   app.use(['/api/uploads', '/api/ai'], express.json({ limit: '6mb' }))
   app.use(express.json({ limit: '1mb' }))
 
@@ -85,6 +88,7 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
   // A trial costs money for every picture made, so it gets fewer of them.
   const aiLimit = (u) => (paid(u) ? aiPro : onTrial(u) ? aiTrial : aiFree)
   const view = (u) => ({
+    mine: u.mine || null,
     id: u.id, name: u.name, email: u.email, role: u.role, pro: isPro(u), proUntil: u.proUntil, trial: onTrial(u) ? Math.ceil((u.trialUntil - Date.now()) / 86400000) : 0,
     // Downloads handed back from the admin panel show as a count below zero: a bigger allowance.
     used: u.usage.month === monthKey() ? Math.max(0, u.usage.count) : 0, freeLimit: limit() + (u.usage.month === monthKey() ? Math.max(0, -u.usage.count) : 0),
@@ -169,6 +173,16 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
     res.json({ token: token(req.user) })
   }))
 
+  // What goes on every new paper: the class name and the usual design.
+  app.put('/api/mine', auth, wrap(async (req, res) => {
+    const { school, subject, grade, look = {} } = req.body
+    const s = normalizePaper({ settings: look && typeof look === 'object' ? look : {} }).settings
+    const color = (v, or) => (/^#[0-9a-f]{6}$/i.test(v) ? v : or)
+    req.user.mine = { school: str(school).trim().slice(0, 160), subject: str(subject).trim().slice(0, 120), grade: str(grade).trim().slice(0, 60), look: { style: s.style, border: s.border, borderColor: s.borderColor, font: s.font, size: s.size, accent: color(s.accent, '#1433c4') } }
+    await req.user.save()
+    res.json(view(req.user))
+  }))
+
   // Brand kit (Pro)
   const brandView = (u) => ({ colors: u.brand?.colors || [], logo: u.brand?.logo || '' })
   app.get('/api/brand', auth, (req, res) => res.json(brandView(req.user)))
@@ -243,6 +257,8 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
     return r.deletedCount ? res.json({ ok: true }) : fail(res, 404, 'හමු නොවුණි.')
   }))
 
+  bankRoutes(app, { auth, wrap, fail, log, isPro, isImage })
+
   // AI pictures
   const aiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 6, keyGenerator: (req) => req.user.id, standardHeaders: true, legacyHeaders: false, message: { error: 'ටිකක් ඉඳලා ආයෙත් බලන්න.' } })
   app.post('/api/ai/image', auth, unless('ai'), aiLimiter, wrap(async (req, res) => {
@@ -274,6 +290,7 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
   const limitMessage = 'මේ මාසයේ නොමිලේ downloads ඉවරයි. Pro plan එක ගන්න.'
 
   app.post('/api/exports', auth, unless('download'), wrap(async (req, res) => {
+    if (/marking scheme/i.test(str(req.body?.kind)) && !isPro(req.user)) return fail(res, 402, 'Marking scheme download එක Pro plan එකට අයිති දෙයක්.')
     if (!(await consume(req.user))) return fail(res, 402, limitMessage)
     log(req.user, 'download', str(req.body?.kind).slice(0, 40))
     res.json({ ok: true })
@@ -283,9 +300,10 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
     const doc = await Doc.findOne(mine(req))
     if (!doc || doc.type !== 'paper') return fail(res, 404, 'හමු නොවුණි.')
     if (!isPro(req.user)) return fail(res, 402, 'Word download එක Pro plan එකට අයිති දෙයක්.')
-    const buffer = await paperToDocx(doc.data) // build first so a failure costs nothing
+    const scheme = req.query.part === 'scheme'
+    const buffer = await paperToDocx(doc.data, scheme) // build first so a failure costs nothing
     if (!(await consume(req.user))) return fail(res, 402, limitMessage)
-    log(req.user, 'download', 'Word')
+    log(req.user, 'download', scheme ? 'Word marking scheme' : 'Word')
     res.set({
       'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'Content-Disposition': 'attachment; filename="paper.docx"',

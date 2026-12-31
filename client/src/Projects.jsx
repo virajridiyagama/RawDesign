@@ -7,7 +7,7 @@ import { Ico } from './studio/shapes.jsx'
 const TYPES = [['', tr('ඔක්කොම')], ['paper', tr('ප්‍රශ්න පත්‍ර')], ['design', tr('Designs')]]
 const nameOf = (d) => d.title || (d.type === 'paper' ? tr('ප්‍රශ්න පත්‍රය') : 'Design')
 
-export default function ProjectsPanel({ query = '', open, currentId, onRenamed, onNew, onError }) {
+export default function ProjectsPanel({ query = '', open, currentId, onRenamed, onNew, onError, createNext }) {
   const [docs, setDocs] = useState(null)
   const [find, setFind] = useState('')
   const [type, setType] = useState('')
@@ -45,6 +45,7 @@ export default function ProjectsPanel({ query = '', open, currentId, onRenamed, 
             </button>
             <div className="work-tools">
               <button onClick={() => rename(d)}>{tr('නම වෙනස් කරන්න')}</button>
+              {createNext && d.type === 'paper' && <button className="next-paper" title={tr('මේ හැඩයෙන්ම ඊළඟ අංකයේ paper එක')} onClick={() => createNext(d._id)}>{tr('ඊළඟ paper එක')}</button>}
               <button onClick={() => copy(d)}>Copy</button>
               <select aria-label={tr('Folder එකකට දාන්න')} value={d.folder || ''} onChange={(e) => move(d, e.target.value)}><option value="">{tr('Folder නැහැ')}</option>{folders.map((f) => <option key={f} value={f}>📁 {f}</option>)}<option value="+">+ {tr('අලුත් folder එකක්')}</option></select>
               {d._id !== currentId && <button className="del" onClick={() => remove(d)}>{tr('මකන්න')}</button>}

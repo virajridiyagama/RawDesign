@@ -3,6 +3,8 @@ import { DECOR } from './decor.js'
 import { FONTS, WORDS, questionLabel, sectionLabel, wordList, hasParts, lineCount, normalizePaper, optionColumns, partLabel, shuffledAnswers, startNumbers, statementLabel, subLabel } from '../../../shared/paper.js'
 import { parseRich } from '../../../shared/rich.js'
 import { KEYS, PAIR_HEAD, itemLabel, responseLabel } from '../../../shared/paper.js'
+import { gradeLabel, schemePaper, schemeRows } from '../../../shared/paper.js'
+import { TERM, coverParts, eitherLine } from '../../../shared/paper.js'
 import { PERIODS, SERIES } from '../../../shared/periodic.js'
 
 const Nodes = ({ of }) => of.map((n, i) => {
@@ -24,6 +26,13 @@ const TOP = 62
 const BOTTOM = 60
 const GAP = 26
 const COLUMN = 54 // "Do not write in this column"
+// Room under a part of a question: dotted lines, or a place to draw a graph.
+const room = (p) => {
+  const n = lineCount(p.lines) || 8
+  if (p.fill === 'graph') return <div className="p-graph" style={{ height: Math.max(2, Math.round((n * 27) / 50)) * 50 + 1 }} />
+  if (p.fill === 'axes') return <div className="p-axes" style={{ height: n * 27 }} />
+  return p.fill === 'box' ? <div className="p-draw" style={{ height: n * 27 }} /> : lines(p.lines)
+}
 const lines = (n) => Array.from({ length: lineCount(n) }, (_, i) => <div className="p-line" key={i} />)
 
 const Periodic = () => (
@@ -145,10 +154,11 @@ function Pic({ assets, img, of, wide }) {
 }
 
 function buildBlocks(paper) {
-  const { settings: set, assets, sections, header: h } = paper
+  const { settings: set, assets, sections } = paper
+  const h = { ...paper.header, grade: gradeLabel(paper.header.grade, set.lang) }
   const w = WORDS[set.lang]
-  const room = W - PAD * 2 - (set.noWrite ? COLUMN : 0)
-  const width = set.cols === 2 ? (room - GAP) / 2 : room
+  const across = W - PAD * 2 - (set.noWrite ? COLUMN : 0)
+  const width = set.cols === 2 ? (across - GAP) / 2 : across
   const starts = startNumbers(paper)
   const out = []
   const mark = (m) => m && <span className="p-marks">({w.marks} {m})</span>
@@ -158,7 +168,29 @@ function buildBlocks(paper) {
   const centred = [h.school && <b className="p-school" key="s">{h.school}</b>, h.exam && <b key="e">{h.exam}</b>]
   const meta = [h.time && `${w.time}: ${h.time}`, h.marks && `${w.marks}: ${h.marks}`].filter(Boolean)
   const gradeSubject = [h.grade, subject.join(' ')].filter(Boolean).join(' – ')
+  const two = (a, b) => <><b>{a || '\u00a0'}</b>{b && <span>{b}</span>}</>
+  const numbered = (name) => [name, h.paperNo].filter(Boolean).join(' ')
+  const codes = h.code.split(/[\s/,-]+/).filter(Boolean).slice(0, 4)
+  const badge = logo && <img src={logo} alt="" />
   const fresh = {
+    term: <div className="p-term">
+      <div className="p-term-top">{badge}<div>{two(h.school, h.school2)}</div></div>
+      <div className="p-term-exam"><div>{two(h.exam, h.exam2)}</div>{h.grade && <b className="p-term-grade">{h.grade}</b>}</div>
+      <div className="p-term-row"><div>{two(numbered(h.subject), h.subject2 && numbered(h.subject2))}</div>{codes.length > 0 && <div className="p-code">{codes.map((c, i) => <b key={i}>{c}</b>)}</div>}<div>{two(h.time, h.time2)}</div></div>
+      {h.reading && <div className="p-term-read">{w.reading} : <b>{h.reading}</b></div>}
+    </div>,
+    board: <div className="p-board">
+      <small>{w.rights}</small>
+      <div className="p-board-top">{badge}<div>{two(h.school, h.school2)}</div></div>
+      <div className="p-board-exam">{two([h.exam, h.grade].filter(Boolean).join(' – '), h.exam2)}</div>
+      <div className="p-board-row"><span>{w.index} : ..........................</span><b>{[h.subject, h.paperNo].filter(Boolean).join(' – ') || '\u00a0'}</b><span>{h.time && <b className="p-board-time">{w.time} : {h.time}</b>}</span></div>
+      {h.reading && <div className="p-term-read">{w.reading} : <b>{h.reading}</b></div>}
+    </div>,
+    model: <div className="p-model">
+      <div className="p-model-band">{badge || <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9.500 4.300 6 4 3 4.500v14c3-.5 6.500-.2 9 1.500 2.500-1.700 6-2 9-1.500v-14C18 4 14.500 4.300 12 6zM12 6v14" /></svg>}<div>{h.school && <span>{h.school}</span>}<b>{h.exam || '\u00a0'}</b></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8" /></svg></div>
+      <div className="p-model-row"><b>{[h.grade, subject.join(' ')].filter(Boolean).join(' • ') || '\u00a0'}</b><i />{h.by && <span>{w.by} : <b>{h.by}</b></span>}</div>
+      {(h.time || h.marks) && <div className="p-model-time">{meta.join('   |   ')}</div>}
+    </div>,
     ribbon: <div className="p-ribbon">{centred}<span className="p-band">{subject.join(' ') || '\u00a0'}</span><div className="p-meta"><span>{h.grade}</span>{meta.map((m) => <span key={m}>{m}</span>)}</div></div>,
     tab: <div className="p-tab"><span className="p-tab-name">{subject.join(' ') || '\u00a0'}</span><div className="p-tab-body">{centred}<div className="p-meta"><span>{h.grade}</span>{meta.map((m) => <span key={m}>{m}</span>)}</div></div></div>,
     side: <div className="p-side"><div className="p-side-grade"><b>{h.grade || '\u00a0'}</b>{h.code && <span>{h.code}</span>}</div><div className="p-side-mid">{centred}<b className="p-side-subject">{subject.join(' ')}</b>{meta.length > 0 && <span>{meta.join('   |   ')}</span>}</div></div>,
@@ -189,19 +221,20 @@ function buildBlocks(paper) {
   ) : (
     <div className={'p-classic ' + set.style}>{h.school && <b className="p-school">{h.school}</b>}{h.exam && <b>{h.exam}</b>}<b>{[h.grade, subject.join(' ')].filter(Boolean).join(' – ')}</b>{h.time && <span className="p-time">{w.time}: {h.time}</span>}</div>
   ))
-  if (set.style !== 'none' || logo) out.push({ id: 'head', full: true, node: set.style === 'none' ? <div className="p-withlogo"><img src={logo} alt="" /><div /></div> : logo ? <div className="p-withlogo"><img src={logo} alt="" /><div>{head}</div></div> : head })
-  if (set.name && set.style !== 'unit') out.push({ id: 'name', full: true, node: <div className="p-name"><span>{w.name}:</span><i /><span>{w.index}:</span><i className="short" /></div> })
+  if (set.style !== 'none' || logo) out.push({ id: 'head', full: true, node: TERM.includes(set.style) ? head : set.style === 'none' ? <div className="p-withlogo"><img src={logo} alt="" /><div /></div> : logo ? <div className="p-withlogo"><img src={logo} alt="" /><div>{head}</div></div> : head })
+  if (set.name && set.style !== 'unit') out.push({ id: 'name', full: true, node: <div className="p-name"><span>{w.name}:</span><i />{set.style !== 'board' && <><span>{w.index}:</span><i className="short" /></>}</div> })
   if (h.topic) out.push({ id: 'topic', full: true, node: <div className="p-topic"><span className="p-pill">● {h.topic}</span></div> })
   const notes = paper.instructions.filter((x) => x.trim())
-  if (notes.length) out.push({ id: 'notes', full: true, node: <div className="p-notes"><b>{w.instructions}</b><ul>{notes.map((n, i) => <li key={i}><Rich>{n}</Rich></li>)}</ul></div> })
-  if (set.marksTable) {
-    const nums = sections.flatMap((s, si) => s.questions.map((_, i) => starts[si] + i)).slice(0, 60)
+  if (set.cover) out.push({ id: 'cover', full: true, node: <Cover paper={paper} notes={notes} w={w} /> })
+  else if (notes.length) out.push({ id: 'notes', full: true, node: <div className="p-notes"><b>{w.instructions}</b><ul>{notes.map((n, i) => <li key={i}><Rich>{n}</Rich></li>)}</ul></div> })
+  if (set.marksTable && !set.cover) {
+    const nums = sections.flatMap((s, si) => s.questions.map((_, i) => questionLabel({ settings: {} }, starts[si], i, s).replace('.', ''))).slice(0, 60)
     out.push({ id: 'marks', full: true, node: <div className="p-marks-table">{[...nums, w.total].map((n, i) => <div key={i}><b>{n}</b><span /></div>)}</div> })
   }
 
   sections.forEach((s, si) => {
     const titled = s.type !== 'free' || s.title?.trim()
-    out.push({ id: s.id, section: s.id, keep: true, newPage: Boolean(s.newPage), node: titled ? <div className="p-heading"><b>{sectionLabel(paper, si)} <Rich>{s.title}</Rich> {!set.unit && mark(s.marks)}</b></div> : <div className={onEmpty(s) ? 'p-blank' : ''} /> })
+    out.push({ id: s.id, section: s.id, keep: true, newPage: Boolean(s.newPage) || (set.cover && !si), node: titled ? <div className={'p-heading' + (hasParts(s.type) ? ' written' : '')}><b>{sectionLabel(paper, si)} <Rich>{s.title}</Rich> {!set.unit && mark(s.marks)}</b></div> : <div className={onEmpty(s) ? 'p-blank' : ''} /> })
     const extra = (key, node, keep) => out.push({ id: s.id + key, section: s.id, keep, node })
     if (s.passage?.trim()) {
       if (s.verse) extra('passage', <div className="p-verse">{s.passage.split(/\n\s*\n/).map((v, i) => <div key={i}><Rich>{v}</Rich></div>)}</div>)
@@ -217,18 +250,18 @@ function buildBlocks(paper) {
       extra('key', <table className={'p-table p-keys ' + s.type}><thead><tr>{first.map((x, i) => <th key={i}>{x}</th>)}</tr></thead><tbody>{rest.map((r, k) => <tr key={k}>{r.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody></table>, true)
     }
     const finish = () => {
-      if (s.space) spaceRows(s.space, set.style === 'exam').forEach((node, i) => extra('space' + i, node))
+      if (s.space) spaceRows(s.space, set.style === 'exam' || TERM.includes(set.style)).forEach((node, i) => extra('space' + i, node))
       if (set.unit && s.marks) extra('marks', <div className="p-end">({s.marks})</div>)
     }
     if (s.type === 'match') {
       const a = shuffledAnswers(s.questions)
-      s.questions.forEach((q, i) => out.push({ id: s.id + q.id, section: s.id, q: q.id, newPage: Boolean(q.newPage), node: <div className="p-match"><span>{questionLabel(paper, starts[si], i)} <Rich>{q.text}</Rich>{q.image && <Pic assets={assets} img={q.image} of={s.id + '/' + q.id} />}</span><span>•</span><span>•</span><span><Rich>{a[i]}</Rich></span></div> }))
+      s.questions.forEach((q, i) => out.push({ id: s.id + q.id, section: s.id, q: q.id, newPage: Boolean(q.newPage), node: <div className="p-match"><span>{questionLabel(paper, starts[si], i, s)} <Rich>{q.text}</Rich>{q.image && <Pic assets={assets} img={q.image} of={s.id + '/' + q.id} />}</span><span>•</span><span>•</span><span><Rich>{a[i]}</Rich></span></div> }))
       finish()
       return
     }
     if (s.type === 'pair') {
       extra('pairhead', <div className="p-pair head"><b /><b>{PAIR_HEAD[set.lang][0]}</b><b>{PAIR_HEAD[set.lang][1]}</b></div>, true)
-      s.questions.forEach((q, i) => out.push({ id: s.id + q.id, section: s.id, q: q.id, newPage: Boolean(q.newPage), node: <div className="p-pair"><b>{questionLabel(paper, starts[si], i)}</b><span><Rich>{q.text}</Rich><Pic assets={assets} img={q.image} of={s.id + '/' + q.id} /></span><span><Rich>{q.answer}</Rich></span></div> }))
+      s.questions.forEach((q, i) => out.push({ id: s.id + q.id, section: s.id, q: q.id, newPage: Boolean(q.newPage), node: <div className="p-pair"><b>{questionLabel(paper, starts[si], i, s)}</b><span><Rich>{q.text}</Rich><Pic assets={assets} img={q.image} of={s.id + '/' + q.id} /></span><span><Rich>{q.answer}</Rich></span></div> }))
       finish()
       return
     }
@@ -239,8 +272,10 @@ function buildBlocks(paper) {
       const chars = ((width - 30) * (1 - share / 100)) / (set.size * 0.66)
       const parts = hasParts(s.type) ? q.parts : []
       const at = s.id + '/' + q.id
-      out.push({ id: s.id + q.id, section: s.id, q: q.id, keep: parts.length > 0, newPage: Boolean(q.newPage), node: (
-        <Move of={at} what="tp" pos={q.tp}><div className="p-q"><b className="p-num">{questionLabel(paper, starts[si], i)}</b>
+      const either = eitherLine(paper, starts[si], i, s)
+      if (either) out.push({ id: s.id + q.id + 'either', section: s.id, q: q.id, keep: true, newPage: Boolean(q.newPage), node: <div className="p-either">{either}</div> })
+      out.push({ id: s.id + q.id, section: s.id, q: q.id, keep: parts.length > 0, newPage: Boolean(q.newPage) && !either, node: (
+        <Move of={at} what="tp" pos={q.tp}><div className="p-q"><b className={'p-num' + (s.questions.some((x) => x.or) ? ' wide' : set.numbers === 'round' ? ' round' : '')}>{questionLabel(paper, starts[si], i, s)}</b>
           <div className="p-body">
             <div className="p-flow">
               <div className="grow">
@@ -259,21 +294,72 @@ function buildBlocks(paper) {
         </div></Move>
       ) })
       parts.forEach((p, k) => {
-        out.push({ id: s.id + q.id + p.id, section: s.id, q: q.id, node: <Move of={[s.id, q.id, p.id].join('/')} what="tp" pos={p.tp}><div className="p-part"><i>{partLabel(k)}</i><div className="grow"><div className="p-text"><Rich>{p.text}</Rich> {mark(p.marks)}</div><Pic assets={assets} img={p.image} of={[s.id, q.id, p.id].join('/')} />{lines(p.lines)}</div></div></Move> })
-        p.subs.forEach((x, m) => out.push({ id: s.id + q.id + p.id + x.id, section: s.id, q: q.id, node: <Move of={[s.id, q.id, p.id, x.id].join('/')} what="tp" pos={x.tp}><div className="p-part sub"><span>{subLabel(m)}</span><div className="grow"><div className="p-text"><Rich>{x.text}</Rich> {mark(x.marks)}</div><Pic assets={assets} img={x.image} of={[s.id, q.id, p.id, x.id].join('/')} />{lines(x.lines)}{x.items.map((t, n) => <div className="p-item" key={t.id}><span>{itemLabel(n)}</span><div className="grow"><div className="p-text"><Rich>{t.text}</Rich></div>{lines(t.lines)}</div></div>)}</div></div></Move> }))
+        out.push({ id: s.id + q.id + p.id, section: s.id, q: q.id, node: <Move of={[s.id, q.id, p.id].join('/')} what="tp" pos={p.tp}><div className="p-part"><i>{partLabel(k)}</i><div className="grow"><div className="p-text"><Rich>{p.text}</Rich> {mark(p.marks)}</div><Pic assets={assets} img={p.image} of={[s.id, q.id, p.id].join('/')} />{room(p)}</div></div></Move> })
+        p.subs.forEach((x, m) => out.push({ id: s.id + q.id + p.id + x.id, section: s.id, q: q.id, node: <Move of={[s.id, q.id, p.id, x.id].join('/')} what="tp" pos={x.tp}><div className="p-part sub"><span>{subLabel(m)}</span><div className="grow"><div className="p-text"><Rich>{x.text}</Rich> {mark(x.marks)}</div><Pic assets={assets} img={x.image} of={[s.id, q.id, p.id, x.id].join('/')} />{room(x)}{x.items.map((t, n) => <div className="p-item" key={t.id}><span>{itemLabel(n)}</span><div className="grow"><div className="p-text"><Rich>{t.text}</Rich></div>{lines(t.lines)}</div></div>)}</div></div></Move> }))
       })
       // The examiner's circle sits beside the last line of a structured question.
       if (set.noWrite && s.type === 'structured') out.at(-1).circle = q.marks || '100'
     })
     finish()
   })
+  if (TERM.includes(set.style) && sections.length) out.push({ id: 'end', node: <div className="p-finish">{set.style === 'model' ? w.luck : '*  *  *'}</div> })
   const key = set.key ? sections.flatMap((s, si) => (s.type === 'mcq' ? s.questions.map((q, i) => [starts[si] + i, q.correct]) : [])) : []
   if (key.length) out.push({ id: 'key', full: true, newPage: true, node: <div className="p-key"><h2>{w.key}</h2><div>{key.map(([n, c]) => <span key={n}><b>{n}.</b> {c ? `(${c})` : '–'}</span>)}</div></div> })
   return { blocks: out, width }
 }
 
+// Instructions on the left, the examiner's tables on the right. The questions begin on the next page.
+function Cover({ paper, notes, w }) {
+  const row = (x) => <tr key={x}><td>{x}</td><td /></tr>
+  return (
+    <div className="p-cover">
+      <div className="p-cover-notes"><b>{w.important}</b><ul>{notes.map((n, i) => <li key={i}><Rich>{n}</Rich></li>)}</ul></div>
+      <div>
+        <b className="p-cover-title">{w.examiner}</b>
+        <table className="p-table"><thead><tr><th>{w.part}</th><th>{w.qno}</th><th>{w.marks}</th></tr></thead><tbody>
+          {coverParts(paper).flatMap((p) => p.rows.map((r, i) => <tr key={p.part + r}>{!i && <td rowSpan={p.rows.length}><b>{p.part}</b></td>}<td>{r}</td><td /></tr>))}
+          <tr><td colSpan="2"><b>{w.total}</b></td><td /></tr></tbody></table>
+        <table className="p-table"><thead><tr><th colSpan="2">{w.final}</th></tr></thead><tbody>{[w.digits, w.letters].map(row)}</tbody></table>
+        <table className="p-table"><thead><tr><th colSpan="2">{w.sign}</th></tr></thead><tbody>{w.signers.map(row)}</tbody></table>
+      </div>
+    </div>
+  )
+}
+
+// The marking scheme, under the same heading as the paper it belongs to.
+function buildScheme(paper) {
+  const w = WORDS[paper.settings.lang]
+  const { blocks: out, width } = buildBlocks({ ...paper, sections: [] })
+  out.push({ id: 'ms-title', full: true, node: <div className="ms-title"><b>{w.scheme}</b></div> })
+  const special = paper.scheme.notes.split('\n').filter((x) => x.trim())
+  if (special.length) out.push({ id: 'ms-notes', full: true, node: <div className="p-notes"><b>{w.special}</b><ul>{special.map((x, i) => <li key={i}><Rich>{x}</Rich></li>)}</ul></div> })
+  const mark = (m) => m && <span className="p-marks"> ({w.marks} {m})</span>
+  schemeRows(paper).forEach((r, i, all) => {
+    const inset = { paddingLeft: `${2.3 + (r.level || 0) * 2.2}em` }
+    const node = r.k === 'heading' ? <div className="ms-heading"><b>{r.label} <Rich>{r.text}</Rich>{mark(r.marks)}</b></div>
+      : r.k === 'label' ? <div className="ms-row"><b>{r.text}</b></div>
+        : r.k === 'each' ? <div className="ms-each"><b>{r.text}</b></div>
+          : r.k === 'aim' || r.k === 'note' ? <div className="ms-row"><b>{r.label} : </b><Rich>{r.text}</Rich></div>
+            : r.k === 'list' ? <div className="ms-row"><b>{r.label} :</b><ul>{r.items.map((x, k) => <li key={k}><Rich>{x}</Rich></li>)}</ul></div>
+              : r.k === 'grid' ? <SchemeGrid cells={r.cells} w={w} />
+                : r.k === 'image' ? <div style={inset}><Pic assets={paper.assets} img={r.image} /></div>
+                  : r.k === 'point' ? <div className={'ms-point' + (all[i - 1]?.k === 'point' ? '' : ' first')}><span><Rich>{r.text}</Rich></span><b>{r.marks}</b></div>
+                    : r.k === 'ask' ? <div className="ms-ask" style={{ paddingLeft: `${(r.level || 0) * 2.2}em` }}><b>{r.label}</b><div className="p-text"><b><Rich>{r.text}</Rich></b>{r.ans && <Rich>{r.ans}</Rich>}{mark(r.marks)}</div></div>
+                      : <div className="ms-ans p-text" style={inset}><Rich>{r.text}</Rich></div>
+    out.push({ id: 'ms' + i, section: r.s, q: r.q, keep: r.keep, node })
+  })
+  return { blocks: out, width }
+}
+function SchemeGrid({ cells, w }) {
+  const rows = Math.ceil(cells.length / 4)
+  return (
+    <table className="p-table ms-grid"><thead><tr>{[0, 1, 2, 3].map((c) => <Fragment key={c}><th>{w.qno}</th><th>{w.ans}</th></Fragment>)}</tr></thead>
+      <tbody>{Array.from({ length: rows }, (_, r) => <tr key={r}>{[0, 1, 2, 3].map((c) => { const x = cells[c * rows + r]; return <Fragment key={c}><td>{x && `${x[0]}.`}</td><td>{x && <b>{x[1] || '–'}</b>}</td></Fragment> })}</tr>)}</tbody></table>
+  )
+}
+
 // These names are prefixed on the page: plain ".note" or ".side" already mean other things.
-const fancy = ['ribbon', 'tab', 'side', 'note', 'badge', 'wave']
+const fancy = [...TERM, 'ribbon', 'tab', 'side', 'note', 'badge', 'wave']
 const onEmpty = (s) => !s.passage && !s.words && !s.image && !s.table && !s.space && !s.periodic
 
 // Deals the measured blocks out to pages and columns.
@@ -328,10 +414,10 @@ function Decor({ d, assets, edit }) {
   )
 }
 
-export default function PaperPages({ data, onPick, active, first, decorEdit, pageEdit, onPages, movable, free }) {
+export default function PaperPages({ data, onPick, active, first, decorEdit, pageEdit, onPages, movable, free, scheme }) {
   // A free account: no logo or answer page, and a small mark at the foot.
-  const paper = useMemo(() => { const p = normalizePaper(data); return free ? { ...p, settings: { ...p.settings, logo: '', key: false } } : p }, [data, free])
-  const { blocks, width } = useMemo(() => buildBlocks(paper), [paper])
+  const paper = useMemo(() => { const p = scheme ? schemePaper(normalizePaper(data)) : normalizePaper(data); return free ? { ...p, settings: { ...p.settings, logo: '', key: false } } : p }, [data, free, scheme])
+  const { blocks, width } = useMemo(() => (scheme ? buildScheme(paper) : buildBlocks(paper)), [paper, scheme])
   const measure = useRef(null)
   const [pages, setPages] = useState([])
   const [fonts, setFonts] = useState(0)
@@ -356,13 +442,15 @@ export default function PaperPages({ data, onPick, active, first, decorEdit, pag
       <PageEdit.Provider value={pageEdit || null}>{(first ? pages.slice(0, 1) : pages).map((p, i) => (
         <article className="a4" key={i} aria-label={`${i + 1} / ${pages.length}`}>
           {set.watermark && <div className="p-water" aria-hidden="true">{set.watermark}</div>}
-          <div className="p-running"><b>{paper.header.code}</b><span>{(i > 0 || !['exam', 'unit', 'none'].includes(set.style)) && `- ${i + 1} -`}</span><span /></div>
+          {set.style === 'board' ? i > 0 && <div className="p-running ruled"><span>{gradeLabel(paper.header.grade, set.lang)}</span><b>{String(i + 1).padStart(2, '0')}</b><span>{[paper.header.subject, paper.header.paperNo].filter(Boolean).join(' – ')}</span></div>
+            : <div className="p-running"><b>{set.style !== 'model' && paper.header.code}</b><span>{set.style !== 'model' && (i > 0 || !['exam', 'unit', 'none', 'term'].includes(set.style)) && `- ${i + 1} -`}</span><span>{set.style === 'model' && w.page.replace('{0}', i + 1).replace('{1}', pages.length)}</span></div>}
           {column && p.cols.some((c) => c.some((b) => column.has(b.section))) && <div className="p-nowrite">{set.lang === 'en' ? 'Do not write in this column.' : 'මේ තීරුවේ කිසිවක් නොලියන්න.'}</div>}
-          <div className={'p-frame' + (set.noWrite ? ' narrow' : '')}>
+          <div className={'p-frame' + (set.noWrite && !(set.cover && !i) ? ' narrow' : '')}>
             {p.full.map(draw)}
             <div className="p-cols">{p.cols.map((c, k) => <div key={k}>{c.map(draw)}</div>)}</div>
           </div>
-          {set.style === 'exam' && i < pages.length - 1 && <div className="p-next">{w.next}</div>}
+          {['term', 'model'].includes(set.style) && <div className="p-foot">{set.style === 'term' ? paper.header.school : [paper.header.exam, paper.header.by].filter(Boolean).join(' – ')}</div>}
+          {['exam', 'term'].includes(set.style) && !scheme && i < pages.length - 1 && <div className="p-next">{w.next}</div>}
           {paper.decor.filter((d) => Math.min(d.page, pages.length - 1) === i).map((d) => <Decor key={d.id} d={d} assets={paper.assets} edit={decorEdit} />)}
           {free && <span className="p-brand">RawDesign</span>}
         </article>

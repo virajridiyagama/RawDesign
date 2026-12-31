@@ -1,7 +1,7 @@
 // In-memory stand-in for the two Mongoose models, so tests run without MongoDB.
 // It covers only the query shapes the app uses.
 import mongoose from 'mongoose'
-import { Activity, Doc, RequestLog, Setting, Upload, User } from '../server/models.js'
+import { Activity, Doc, Question, RequestLog, Setting, Upload, User } from '../server/models.js'
 
 const get = (o, path) => path.split('.').reduce((x, k) => x?.[k], o)
 const matches = (row, q) => Object.entries(q).every(([k, v]) => {
@@ -55,6 +55,7 @@ export const installFakeDb = () => ({
   users: fake(User, () => ({ role: 'user', proUntil: null, ai: { month: '', count: 0 }, usage: { month: '', count: 0 } })),
   uploads: fake(Upload, () => ({ name: '' })),
   docs: fake(Doc, () => ({ title: '' })),
+  questions: fake(Question, () => ({ used: 0 })),
   activity: fake(Activity, () => ({})),
   requests: fake(RequestLog, () => ({})),
   settings: fake(Setting, () => ({})),

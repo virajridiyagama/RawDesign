@@ -2,9 +2,10 @@ import {
   AlignmentType, BorderStyle, Document, Footer, HeightRule, ImageRun, Math as Equation, MathFraction, MathRadical, MathRun, MathSubScript, MathSuperScript,
   Packer, PageBreak, PageNumber, Paragraph, SectionType, ShadingType, TabStopType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType,
 } from 'docx'
-import { WORDS, questionLabel, sectionLabel, wordList, lineCount, normalizePaper, optionColumns, partLabel, shuffledAnswers, startNumbers, statementLabel, subLabel } from '../shared/paper.js'
+import { WORDS, schemePaper, schemeRows, questionLabel, sectionLabel, wordList, lineCount, normalizePaper, optionColumns, partLabel, shuffledAnswers, startNumbers, statementLabel, subLabel } from '../shared/paper.js'
 import { parseRich, plain } from '../shared/rich.js'
-import { KEYS, PAIR_HEAD, itemLabel, responseLabel } from '../shared/paper.js'
+import { KEYS, gradeLabel, PAIR_HEAD, itemLabel, responseLabel } from '../shared/paper.js'
+import { TERM, coverParts, eitherLine } from '../shared/paper.js'
 import { PERIODS, SERIES } from '../shared/periodic.js'
 
 // Nirmala UI ships with Windows and covers Sinhala and Latin.
@@ -56,9 +57,10 @@ function image(asset, maxPx) {
   return new ImageRun({ type: m[1] === 'png' ? 'png' : 'jpg', data: Buffer.from(m[2], 'base64'), transformation: { width: Math.round(w * s), height: Math.round(h * s) } })
 }
 
-export async function paperToDocx(data) {
-  const paper = normalizePaper(data)
-  const { header: h, settings: set, assets, sections } = paper
+export async function paperToDocx(data, scheme = false) {
+  const paper = scheme ? schemePaper(normalizePaper(data)) : normalizePaper(data)
+  const { settings: set, assets, sections } = paper
+  const h = { ...paper.header, grade: gradeLabel(paper.header.grade, set.lang) }
   const words = WORDS[set.lang]
   const margin = 1000
   const full = 11906 - margin * 2
@@ -82,7 +84,25 @@ export async function paperToDocx(data) {
   const subject = [h.subject, h.paperNo].filter(Boolean).join('  ')
   const logo = set.logo && image(assets[set.logo], 90)
   if (logo) top.push(para([logo], center))
-  if (set.style === 'exam') {
+  const boxed = (rows, w = full, o = {}) => new Table({ width: { size: w, type: WidthType.DXA }, columnWidths: [w], rows: rows.map(([children, h]) => new TableRow({ ...(h && { height: { value: h, rule: HeightRule.EXACT } }), children: [cell(children, w, solid, o)] })) })
+  // Room under a part of a question.
+  const room = (p, indent) => {
+    const n = lineCount(p.lines) || 8
+    if (p.fill === 'axes') return [new Table({ width: { size: Math.round(width * 0.7), type: WidthType.DXA }, columnWidths: [Math.round(width * 0.7)], alignment: AlignmentType.CENTER, borders: { ...all(none), left: solid, bottom: solid }, rows: [new TableRow({ height: { value: n * 400, rule: HeightRule.EXACT }, children: [cell([], Math.round(width * 0.7), none, { borders: { ...all(none), left: solid, bottom: solid } })] })] }), para([])]
+    if (p.fill === 'graph') { const w = Math.floor(width / 24); return [new Table({ width: { size: w * 24, type: WidthType.DXA }, columnWidths: Array(24).fill(w), rows: Array.from({ length: Math.max(3, Math.round((n * 400) / w)) }, () => new TableRow({ height: { value: w, rule: HeightRule.EXACT }, children: Array.from({ length: 24 }, () => new TableCell({ width: { size: w, type: WidthType.DXA }, children: [new Paragraph({ children: [] })] })) })) }), para([])] }
+    return p.fill === 'box' ? [boxed([[[], n * 400]], width), para([])] : lines(p.lines, width, indent)
+  }
+  if (TERM.includes(set.style)) {
+    const line = (v, o) => (v ? [para([run(v, o)], center)] : [])
+    const names = (a, b, size) => [...line(a, { bold: true, size }), ...line(b, { size: 20 })]
+    if (set.style === 'board') top.push(para([run(words.rights, { size: 16 })], center))
+    top.push(table([full], [[cell(names(h.school, h.school2, 30), full, solid)], [cell([...names(h.exam, h.exam2, 24), ...line(h.grade, { bold: true })], full, solid)]], solid))
+    const side = Math.round(full * 0.36)
+    const no = (v) => (v ? [v, h.paperNo].filter(Boolean).join(' ') : '')
+    top.push(table([side, full - side * 2, side], [[cell(names(no(h.subject), no(h.subject2), 24), side, solid), cell(line(set.style === 'model' ? '' : h.code, { bold: true, size: 26 }), full - side * 2, solid, { verticalAlign: VerticalAlign.CENTER }), cell([...names(h.time, h.time2, 22), ...line(h.marks && `${words.marks}: ${h.marks}`), ...line(h.by && `${words.by}: ${h.by}`)], side, solid)]], solid))
+    if (h.reading) top.push(para([run(`${words.reading} : `), run(h.reading, { bold: true })], { alignment: AlignmentType.RIGHT }))
+    top.push(para([]))
+  } else if (set.style === 'exam') {
     const side = Math.round(full * 0.32)
     top.push(table([full], [[cell([
       ...(h.school ? [para([run(h.school, { bold: true, size: 28 })], center)] : []), ...(h.exam ? [para([run(h.exam, { bold: true })], center)] : []), ...(h.grade ? [para([run(h.grade)], center)] : []),
@@ -109,13 +129,49 @@ export async function paperToDocx(data) {
   if (set.name) top.push(para([run(`${words.name}: ${'.'.repeat(50)}   ${words.index}: ${'.'.repeat(24)}`)]))
   if (h.topic) top.push(para([run(h.topic, { bold: true, size: 28 })], center))
   const notes = paper.instructions.filter((x) => x.trim())
-  if (notes.length) top.push(table([full], [[cell([para([run(words.instructions, { bold: true })]), ...notes.map((n) => para([run('*  '), ...rich(n)], { indent: { left: 300, hanging: 300 } }))], full, solid)]], solid), para([]))
+  if (set.cover) {
+    const w = [Math.round(full * 0.54), full - Math.round(full * 0.54)]
+    const inner = w[1] - 240
+    const thirds = [Math.round(inner * 0.24), Math.round(inner * 0.44), inner - Math.round(inner * 0.24) - Math.round(inner * 0.44)]
+    const halves = [Math.round(inner * 0.6), inner - Math.round(inner * 0.6)]
+    const c = (v, x, bold) => cell([para([run(v, { bold, size: 19 })], { ...center, spacing: { after: 0 } })], x, solid)
+    const pairs = (title, list) => [para([run(title, { bold: true })], { ...center, spacing: { before: 120, after: 60 } }), table(halves, list.map((x) => [c(x, halves[0]), c('', halves[1])]), solid)]
+    top.push(table(w, [[
+      cell([para([run(words.important, { bold: true })]), ...notes.map((n) => para([run('*  '), ...rich(n)], { indent: { left: 300, hanging: 300 } }))], w[0], solid),
+      cell([para([run(words.examiner, { bold: true })], center), table(thirds, [[words.part, words.qno, words.marks].map((x, i) => c(x, thirds[i], true)), ...coverParts(paper).flatMap((p) => p.rows.map((r, i) => [c(i ? '' : p.part, thirds[0], true), c(r, thirds[1]), c('', thirds[2])])), [c('', thirds[0]), c(words.total, thirds[1], true), c('', thirds[2])]], solid), ...pairs(words.final, [words.digits, words.letters]), ...pairs(words.sign, words.signers), para([])], w[1], none),
+    ]]), para([new PageBreak()]))
+  } else if (notes.length) top.push(table([full], [[cell([para([run(words.instructions, { bold: true })]), ...notes.map((n) => para([run('*  '), ...rich(n)], { indent: { left: 300, hanging: 300 } }))], full, solid)]], solid), para([]))
 
   // ---- questions ----
   const starts = startNumbers(paper)
   const body = []
-  sections.forEach((s, si) => {
-    if (s.type !== 'free' || s.title?.trim()) body.push(para([run(`${sectionLabel(paper, si)} `, { bold: true }), ...rich(s.title, { bold: true }), run(set.unit ? '' : mark(s.marks), { bold: true })], { spacing: { before: 200, after: 120 }, keepNext: true, pageBreakBefore: Boolean(s.newPage) }))
+  if (scheme) {
+    body.push(para([run(words.scheme, { bold: true, size: 32 })], { ...center, spacing: { before: 120, after: 160 } }))
+    const special = paper.scheme.notes.split('\n').filter((x) => x.trim())
+    if (special.length) body.push(para([run(words.special, { bold: true })]), ...special.map((x) => para([run('•  '), ...rich(x)], { indent: { left: 440, hanging: 300 } })))
+    const rows = schemeRows(paper)
+    const left = (level) => 440 + level * 460
+    rows.forEach((r, i) => {
+      const at = left(r.level || 0)
+      if (r.k === 'heading') body.push(para([run(`${r.label} `, { bold: true }), ...rich(r.text, { bold: true }), run(mark(r.marks), { bold: true })], { spacing: { before: 220, after: 120 }, keepNext: true }))
+      else if (r.k === 'label') body.push(para([run(r.text, { bold: true })], { keepNext: true }))
+      else if (r.k === 'grid') {
+        const n = Math.ceil(r.cells.length / 4); const w = Math.floor(width / 8)
+        body.push(table(Array(8).fill(w), [Array.from({ length: 8 }, (_, c) => cell([para([run(c % 2 ? words.ans : words.qno, { bold: true, size: 18 })], center)], w, solid)), ...Array.from({ length: n }, (_, y) => Array.from({ length: 8 }, (_, c) => { const x = r.cells[Math.floor(c / 2) * n + y]; return cell(x ? [para([run(c % 2 ? x[1] || '–' : `${x[0]}.`, { bold: c % 2 === 1 })], center)] : [], w, solid) }))], solid), para([]))
+      } else if (r.k === 'each') body.push(para([run(r.text, { bold: true })], { alignment: AlignmentType.RIGHT }))
+      else if (r.k === 'aim' || r.k === 'note') body.push(para([run(`${r.label} : `, { bold: true }), ...rich(r.text)], { keepNext: r.k === 'aim' }))
+      else if (r.k === 'list') body.push(para([run(`${r.label} :`, { bold: true })], { keepNext: true }), ...r.items.map((x) => para([run('➤  '), ...rich(x)], { indent: { left: 740, hanging: 300 } })))
+      else if (r.k === 'ask') body.push(para([run(`${r.label}\t`, { bold: true }), ...rich(r.text, { bold: true }), ...(r.ans ? rich(r.ans) : []), run(mark(r.marks), { bold: true })], { ...hang(at), keepNext: Boolean(r.keep) }))
+      else if (r.k === 'ans') body.push(para(rich(r.text), { indent: { left: at } }))
+      else if (r.k === 'image') body.push(...picture(r.image, width, center))
+      else if (r.k === 'point' && rows[i - 1]?.k !== 'point') {
+        const run1 = rows.slice(i, rows.slice(i).findIndex((x) => x.k !== 'point') < 0 ? undefined : i + rows.slice(i).findIndex((x) => x.k !== 'point'))
+        const w = [Math.round(width * 0.84), Math.round(width * 0.16)]
+        body.push(table(w, run1.map((x) => [cell(x.text.split('\n').map((v) => para(rich(v))), w[0], solid), cell([para([run(x.marks, { bold: true })], center)], w[1], solid)]), solid), para([]))
+      }
+    })
+  } else sections.forEach((s, si) => {
+    if (s.type !== 'free' || s.title?.trim()) body.push(para([run(sectionLabel(paper, si) && `${sectionLabel(paper, si)} `, { bold: true }), ...rich(s.title, { bold: true }), run(set.unit ? '' : mark(s.marks), { bold: true })], { spacing: { before: 200, after: 120 }, keepNext: true, pageBreakBefore: Boolean(s.newPage) }))
     else if (s.newPage) body.push(para([], { pageBreakBefore: true }))
     if (s.passage?.trim()) {
       const verses = s.passage.split(/\n\s*\n/)
@@ -144,29 +200,31 @@ export async function paperToDocx(data) {
       const { kind, n } = s.space || {}
       if (kind === 'box') body.push(new Table({ width: { size: width, type: WidthType.DXA }, columnWidths: [width], rows: [new TableRow({ height: { value: Math.min(n, 30) * 450, rule: HeightRule.EXACT }, children: [cell([], width, solid)] })] }), para([]))
       else if (kind === 'squares') { const w = Math.floor(width / 24); body.push(new Table({ width: { size: w * 24, type: WidthType.DXA }, columnWidths: Array(24).fill(w), rows: Array.from({ length: n }, () => new TableRow({ height: { value: w, rule: HeightRule.EXACT }, children: Array.from({ length: 24 }, () => new TableCell({ width: { size: w, type: WidthType.DXA }, children: [new Paragraph({ children: [] })] })) })) }), para([])) }
-      else if (kind === 'omr') { const five = set.style === 'exam' ? '①  ②  ③  ④  ⑤' : '①  ②  ③  ④'; const rows = Math.ceil(n / 4); const w = Math.floor(width / 4); body.push(table(Array(4).fill(w), Array.from({ length: rows }, (_, r) => Array.from({ length: 4 }, (_, k) => { const x = k * rows + r + 1; return cell(x <= n ? [para([run(`${x}.  ${five}`)])] : [], w) })))) }
+      else if (kind === 'omr') { const five = set.style === 'exam' || TERM.includes(set.style) ? '①  ②  ③  ④  ⑤' : '①  ②  ③  ④'; const rows = Math.ceil(n / 4); const w = Math.floor(width / 4); body.push(table(Array(4).fill(w), Array.from({ length: rows }, (_, r) => Array.from({ length: 4 }, (_, k) => { const x = k * rows + r + 1; return cell(x <= n ? [para([run(`${x}.  ${five}`)])] : [], w) })))) }
       else if (kind) body.push(...lines(n))
       if (set.unit && s.marks) body.push(para([run(`(${s.marks})`)], { alignment: AlignmentType.RIGHT }))
     }
     if (s.type === 'match') {
       const a = shuffledAnswers(s.questions)
       const w = [0.44, 0.2, 0.36].map((x) => Math.round(width * x))
-      if (s.questions.length) body.push(table(w, s.questions.map((q, i) => [cell([para([run(`${questionLabel(paper, starts[si], i)} `), ...rich(q.text)]), ...picture(q.image, w[0])], w[0]), cell([para([run('•          •')], center)], w[1]), cell([para(rich(a[i]))], w[2])])))
+      if (s.questions.length) body.push(table(w, s.questions.map((q, i) => [cell([para([run(`${questionLabel(paper, starts[si], i, s)} `), ...rich(q.text)]), ...picture(q.image, w[0])], w[0]), cell([para([run('•          •')], center)], w[1]), cell([para(rich(a[i]))], w[2])])))
       finish()
       return
     }
     if (s.type === 'pair') {
       const w = [0.08, 0.46, 0.46].map((x) => Math.round(width * x))
-      body.push(table(w, [[cell([], w[0], solid), ...PAIR_HEAD[set.lang].map((x, c) => cell([para([run(x, { bold: true })], center)], w[c + 1], solid))], ...s.questions.map((q, i) => [cell([para([run(questionLabel(paper, starts[si], i), { bold: true })])], w[0], solid), cell([para(rich(q.text))], w[1], solid), cell([para(rich(q.answer))], w[2], solid)])], solid), para([]))
+      body.push(table(w, [[cell([], w[0], solid), ...PAIR_HEAD[set.lang].map((x, c) => cell([para([run(x, { bold: true })], center)], w[c + 1], solid))], ...s.questions.map((q, i) => [cell([para([run(questionLabel(paper, starts[si], i, s), { bold: true })])], w[0], solid), cell([para(rich(q.text))], w[1], solid), cell([para(rich(q.answer))], w[2], solid)])], solid), para([]))
       finish()
       return
     }
     s.questions.forEach((q, i) => {
       const out = []
+      const either = eitherLine(paper, starts[si], i, s)
+      if (either) out.push(para([run(either, { bold: true })], { ...center, keepNext: true }))
       const beside = q.image && q.image.side !== 'below' && set.cols === 1 && image(assets[q.image.asset], 10)
       const share = beside ? Math.min(60, Number(q.image.w) || 40) / 100 : 0
       const w = Math.round(width * (1 - share))
-      out.push(para([run(`${questionLabel(paper, starts[si], i)}\t`, { bold: !set.unit }), ...rich(q.text), ...(q.choices ? [run('\t( '), ...rich(q.choices), run(' )')] : []), ...(s.type === 'short' && s.inline ? [run(' \t')] : []), run((s.type === 'tf' ? '   (......)' : '') + mark(q.marks))], { ...hang(440), ...((q.choices || s.inline) && { tabStops: [{ type: TabStopType.LEFT, position: 440 }, s.inline ? { type: TabStopType.RIGHT, position: Math.round(w), leader: 'dot' } : { type: TabStopType.LEFT, position: Math.round(w * 0.62) }] }), keepNext: Boolean(q.options || q.parts?.length || q.image) }))
+      out.push(para([run(`${questionLabel(paper, starts[si], i, s)}\t`, { bold: !set.unit }), ...rich(q.text), ...(q.choices ? [run('\t( '), ...rich(q.choices), run(' )')] : []), ...(s.type === 'short' && s.inline ? [run(' \t')] : []), run((s.type === 'tf' ? '   (......)' : '') + mark(q.marks))], { ...hang(440), ...((q.choices || s.inline) && { tabStops: [{ type: TabStopType.LEFT, position: 440 }, s.inline ? { type: TabStopType.RIGHT, position: Math.round(w), leader: 'dot' } : { type: TabStopType.LEFT, position: Math.round(w * 0.62) }] }), keepNext: Boolean(q.options || q.parts?.length || q.image) }))
       if (q.newPage) body.push(para([], { pageBreakBefore: true, spacing: { after: 0 } }))
       if (q.image && !beside) out.push(...picture(q.image, width, center))
       const said = s.type === 'multi' ? [] : (q.statements || []).filter((x) => String(x).trim())
@@ -184,19 +242,20 @@ export async function paperToDocx(data) {
       if (s.type === 'short' && !s.inline) out.push(...lines(q.lines ?? 1, w, 440))
       ;(beside ? body.push(table([w, width - w], [[cell(out, w), cell(picture({ ...q.image, w: 96 }, width - w), width - w)]])) : body.push(...out))
       for (const [k, part] of (q.parts || []).entries()) {
-        body.push(para([run(`${partLabel(k)}\t`), ...rich(part.text), run(mark(part.marks))], hang(880)), ...picture(part.image, width, center), ...lines(part.lines, width, 880))
-        for (const [m, sub] of part.subs.entries()) body.push(para([run(`${subLabel(m)}\t`), ...rich(sub.text), run(mark(sub.marks))], hang(1360)), ...picture(sub.image, width, center), ...lines(sub.lines, width, 1360), ...sub.items.flatMap((t, x) => [para([run(`${itemLabel(x)}\t`), ...rich(t.text)], hang(1800)), ...lines(t.lines, width, 1800)]))
+        body.push(para([run(`${partLabel(k)}\t`), ...rich(part.text), run(mark(part.marks))], hang(880)), ...picture(part.image, width, center), ...room(part, 880))
+        for (const [m, sub] of part.subs.entries()) body.push(para([run(`${subLabel(m)}\t`), ...rich(sub.text), run(mark(sub.marks))], hang(1360)), ...picture(sub.image, width, center), ...room(sub, 1360), ...sub.items.flatMap((t, x) => [para([run(`${itemLabel(x)}\t`), ...rich(t.text)], hang(1800)), ...lines(t.lines, width, 1800)]))
       }
       body.push(para([], { spacing: { after: 40 } }))
     })
     finish()
   })
 
+  if (!scheme && TERM.includes(set.style) && sections.length) body.push(para([run(set.style === 'model' ? words.luck : '*  *  *', { bold: true })], center))
   const key = set.key ? sections.flatMap((s, si) => (s.type === 'mcq' ? s.questions.map((q, i) => `${starts[si] + i}. ${q.correct ? `(${q.correct})` : '–'}`) : [])) : []
   if (key.length) body.push(para([new PageBreak(), run(words.key, { bold: true, size: 30 })]), ...Array.from({ length: Math.ceil(key.length / 5) }, (_, i) => para([run(key.slice(i * 5, i * 5 + 5).join('\t'))], { tabStops: [1, 2, 3, 4].map((n) => ({ type: TabStopType.LEFT, position: n * Math.floor(width / 5) })) })))
 
   const border = { style: BorderStyle.SINGLE, size: 8, space: 14, color: '000000' }
-  const page = { size: { width: 11906, height: 16838 }, margin: { top: margin, bottom: margin, left: margin, right: margin }, ...(['exam', 'unit', 'kids'].includes(set.style) && { borders: { pageBorderTop: border, pageBorderBottom: border, pageBorderLeft: border, pageBorderRight: border } }) }
+  const page = { size: { width: 11906, height: 16838 }, margin: { top: margin, bottom: margin, left: margin, right: margin }, ...(['exam', 'unit', 'kids', ...TERM].includes(set.style) && { borders: { pageBorderTop: border, pageBorderBottom: border, pageBorderLeft: border, pageBorderRight: border } }) }
   const footers = { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ font: FONT, size: 18, children: ['- ', PageNumber.CURRENT, ' -'] })] })] }) }
   const doc = new Document({
     styles: { default: { document: { run: { font: FONT, size: Math.round(set.size * 1.6) } } } },

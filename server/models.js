@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema({
   passwordChangedAt: { type: Date, default: null }, // sign-ins older than this stop working
   blocked: { type: Boolean, default: false }, // set from the admin panel
   brand: { colors: { type: [String], default: [] }, logo: { type: String, default: '' } },
+  mine: { type: Object, default: null }, // class name and usual paper design, for new papers
   ai: { month: { type: String, default: '' }, count: { type: Number, default: 0 } }, // AI pictures made this month
   usage: { month: { type: String, default: '' }, count: { type: Number, default: 0 } },
 }, { timestamps: true })
@@ -35,6 +36,28 @@ const uploadSchema = new mongoose.Schema({
   h: Number,
 }, { timestamps: true })
 
+// A teacher's own questions, kept to be used again in other papers. A whole section (a passage with its questions) is one entry.
+const questionSchema = new mongoose.Schema({
+  owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  type: { type: String, required: true },
+  whole: { type: Boolean, default: false },
+  text: { type: String, default: '' }, // its first words, for the list and for searching
+  hash: { type: String, default: '' }, // the same question is not kept twice
+  subject: { type: String, default: '' },
+  grade: { type: String, default: '' },
+  topic: { type: String, default: '' },
+  level: { type: String, default: '' }, // easy, medium, hard
+  marks: { type: String, default: '' },
+  answered: { type: Boolean, default: false },
+  picture: { type: Boolean, default: false },
+  size: { type: Number, default: 0 },
+  used: { type: Number, default: 0 },
+  usedAt: { type: Date, default: null },
+  data: { type: mongoose.Schema.Types.Mixed, required: true },
+  assets: { type: mongoose.Schema.Types.Mixed, default: {} },
+}, { timestamps: true, minimize: false })
+
+export const Question = mongoose.model('Question', questionSchema)
 export const User = mongoose.model('User', userSchema)
 export const Doc = mongoose.model('Doc', docSchema)
 export const Upload = mongoose.model('Upload', uploadSchema)

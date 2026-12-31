@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { BRAND, Logo } from './brand.jsx'
 import { tr } from './i18n.js'
+import { Film } from './Tutorial.jsx'
 import { FAQ, PLANS, TEXT, TRIAL_DAYS, UPDATED } from './content.jsx'
 import Subscription from './Plans.jsx'
 
@@ -141,7 +142,7 @@ const PAGES = {
       </>
     ),
   },
-  help: { title: tr('උදව්'), body: () => <><Written name="help" /><p><a href="#/faq">{tr('නිතර අහන ප්‍රශ්න')}</a> · <a href="#/contact">{tr('සම්බන්ධ වෙන්න')}</a></p></> },
+  help: { title: tr('උදව්'), body: () => <><Film /><Written name="help" /><p><a href="#/faq">{tr('නිතර අහන ප්‍රශ්න')}</a> · <a href="#/contact">{tr('සම්බන්ධ වෙන්න')}</a></p></> },
   faq: { title: 'FAQ', heading: tr('නිතර අහන ප්‍රශ්න'), body: () => <Questions /> },
   privacy: { title: tr('පෞද්ගලිකත්වය'), body: () => <><Dated /><Written name="privacy" /></> },
   terms: { title: tr('කොන්දේසි'), body: () => <><Dated /><Written name="terms" /></> },
