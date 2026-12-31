@@ -154,12 +154,14 @@
 .groups { margin: 22px 0 14px; } .choose { gap: 14px; } .choose label { display: grid; gap: 4px; min-width: 170px; } .choose select { width: 100%; } .starters + .note { margin-top: 22px; }
 @media (max-width: 800px) {
   .paper-split { display: block; overflow: auto; } .paper-form, .paper-view { height: 100%; }
-  .paper-studio[data-show=edit] .paper-view, .paper-studio[data-show=view] .paper-form { display: none; }
+  .paper-studio[data-show=view] .paper-form { display: none; }
+  /* Out of sight but still laid out: the pages are measured while the teacher types. */
+  .paper-split { position: relative; } .paper-studio[data-show=edit] .paper-view { position: absolute; inset: 0; visibility: hidden; pointer-events: none; z-index: -1; }
   .studio-top .only-small { display: block; } .fields, .style-picks { grid-template-columns: 1fr 1fr; } .paper-form { padding: 0 12px 60px; }
   .part .sub { flex-wrap: wrap; padding-left: 8px; }
 }
 @media print {
-  .paper-studio, .paper-split, .paper-view, .paper-zoom { display: block !important; position: static !important; overflow: visible !important; height: auto !important; padding: 0 !important; background: none !important; }
+  .paper-studio, .paper-split, .paper-view, .paper-zoom { display: block !important; visibility: visible !important; position: static !important; overflow: visible !important; height: auto !important; padding: 0 !important; background: none !important; }
   .paper-zoom { zoom: 1 !important; width: auto; } .paper-form, .zoomer, .p-measure, .studio-error { display: none !important; }
   .paper-pages { display: block; } .a4 { box-shadow: none; break-after: page; width: 210mm; height: 296.6mm; } .a4:last-child { break-after: auto; } .paper-zoom .p-block.active { background: none; }
 }

@@ -3,6 +3,7 @@ import { FONTS, collectText } from '../canvas.js'
 import { draw } from '../templates.js'
 import { ICONS, LINES, shapePath } from './shapes.jsx'
 import { canvasOf, isPlain, processed } from './photo.js'
+import { fillText, wordsFor } from '../../../shared/diary.js'
 
 const fontOf = (e) => `${e.italic ? 'italic ' : ''}${e.bold ? 700 : 400} ${e.size}px ${FONTS[e.family] || FONTS.noto}`
 const scratch = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
@@ -187,9 +188,23 @@ function drawBackground(ctx, bg, w, h, images) {
   ctx.restore()
 }
 
-export function drawPage(ctx, design, page, images, { transparent = false, hide } = {}) {
+// The dates of a repeating page, at its at-th time. A longer date shrinks instead of taking another line.
+function dated(page, at) {
+  if (!page.repeat) return page.els
+  const words = wordsFor(page.repeat, at)
+  return page.els.map((e) => {
+    if (e.type !== 'text' || !e.text.includes('{')) return e
+    const text = fillText(e.text, words)
+    if (text === e.text) return e
+    const lines = text.split('\n').length; let out = { ...e, text }
+    while (out.size > e.size * 0.5 && wrap(out).length > lines) out = { ...out, size: out.size * 0.95, lh: out.lh / 0.95 }
+    return fitText(out)
+  })
+}
+
+export function drawPage(ctx, design, page, images, { transparent = false, hide, at = 0 } = {}) {
   if (!transparent) drawBackground(ctx, page.bg, design.w, design.h, images)
-  for (const e of page.els) if (e.id !== hide) drawElement(ctx, e, images)
+  for (const e of dated(page, at)) if (e.id !== hide) drawElement(ctx, e, images)
 }
 
 const loaded = new Map() // data URL -> image promise, shared by every view

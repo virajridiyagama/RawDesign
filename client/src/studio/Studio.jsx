@@ -1,13 +1,18 @@
+import { SIZES, fitIn, pickPages, sides } from '../../../shared/sheets.js'
+import { countOf, sheetsOf, times } from '../../../shared/diary.js'
+import { pdfOf } from '../../../shared/pdf.js'
+import { DiaryPanel } from './DiaryMaker.jsx'
+import { SizeOptions } from '../paper/Take.jsx'
 import { tr } from '../i18n.js'
 import { PLANS } from '../content.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { api, download } from '../api.js'
 import { loadFonts } from '../canvas.js'
 import SInput from '../SInput.jsx'
 import { FONTS } from '../canvas.js'
 import { PageThumb } from './DesignThumb.jsx'
 import { BackgroundPanel, BrandPanel, ColorBtn, ElementsPanel, LayersPanel, ProBadge, TemplatesPanel, TextPanel, UploadsPanel } from './Panels.jsx'
+import { DIARY_SIZES } from './diary.js'
 import { PRESETS, blankPage, iconEl, imageEl, pruned, recolorArt, resizeDesign, shapeEl, textEl, uid } from './model.js'
 import { clearTextCache, drawPage, fitText, loadAssets, loadImage, pageToCanvas, removeBackground, shrinkFile } from './render.js'
 import { BLENDS, CropDialog, DrawPanel, EraseDialog, PhotoPanel, ShadowFields } from './PhotoTools.jsx'
@@ -20,7 +25,7 @@ import ProjectsPanel from '../Projects.jsx'
 import { newBlank } from '../../../shared/paper.js'
 
 const FONT_NAMES = { noto: 'Noto Sans', gemunu: 'Gemunu Libre', abhaya: 'Abhaya Libre', yaldevi: 'Yaldevi', bricolage: 'Bricolage (English)', figtree: 'Figtree (English)', dmserif: 'DM Serif (English)', caveat: 'Caveat (English)', stick: 'Stick No Bills', serif: 'Noto Serif' }
-const RAIL = [['work', 'folder', tr('මගේ වැඩ')], ['templates', 'grid', 'Templates'], ['elements', 'shapes', 'Elements'], ['text', 'text', tr('අකුරු')], ['uploads', 'upload', 'Uploads'], ['photo', 'image', 'Photo'], ['draw', 'pencil', tr('අඳින්න')], ['ai', 'spark', 'AI'], ['background', 'palette', tr('පසුබිම')], ['layers', 'layers', 'Layers'], ['brand', 'crown', 'Brand']]
+const RAIL = [['work', 'folder', tr('මගේ වැඩ')], ['templates', 'grid', 'Templates'], ['elements', 'shapes', 'Elements'], ['text', 'text', tr('අකුරු')], ['uploads', 'upload', 'Uploads'], ['photo', 'image', 'Photo'], ['draw', 'pencil', tr('අඳින්න')], ['diary', 'calendar', 'Diary'], ['ai', 'spark', 'AI'], ['background', 'palette', tr('පසුබිම')], ['layers', 'layers', 'Layers'], ['brand', 'crown', 'Brand']]
 const rad = (d) => (d * Math.PI) / 180
 const spin = (x, y, d) => [x * Math.cos(rad(d)) - y * Math.sin(rad(d)), x * Math.sin(rad(d)) + y * Math.cos(rad(d))]
 const mid = (e) => [e.x + e.w / 2, e.y + e.h / 2]
@@ -50,7 +55,7 @@ export default function Studio({ doc, setDoc, user, back, leaveRef, refreshUser,
   const [sel, setSel] = useState([])
   const [editing, setEditing] = useState(null)
   // Stays on the Projects list after opening something from it.
-  const [tab, setTab] = useState(() => (sessionStorage.getItem('paperTab') === 'work' ? 'work' : window.innerWidth < 800 ? '' : 'templates'))
+  const [tab, setTab] = useState(() => (sessionStorage.getItem('paperTab') === 'work' ? 'work' : window.innerWidth < 800 ? '' : doc.data.diary ? 'diary' : 'templates'))
   useEffect(() => { sessionStorage.removeItem('paperTab') }, [])
   const [zoom, setZoom] = useState(0) // 0 = fit
   const [fit, setFit] = useState(0.4)
@@ -62,13 +67,15 @@ export default function Studio({ doc, setDoc, user, back, leaveRef, refreshUser,
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState('')
   const [present, setPresent] = useState(false)
-  const [printing, setPrinting] = useState(null)
+  const [done, setDone] = useState(0) // pages ready while a long file is made
+  const [when, setWhen] = useState(0) // which day of a repeating page is shown
   const [brand, setBrand] = useState({ colors: [], logo: '' })
   const [pen, setPen] = useState({ kind: 'pen', color: '#1433c4', width: 0.8, opacity: 100 })
   const [ink, setInk] = useState(null)
   const canvas = useRef(null); const stage = useRef(null); const scroller = useRef(null)
   const index = Math.min(pi, design.pages.length - 1)
   const page = design.pages[index]
+  const time = Math.min(when, times(page.repeat) - 1)
   const z = zoom || fit
   const chosen = page.els.filter((e) => sel.includes(e.id))
   const one = chosen.length === 1 ? chosen[0] : null
@@ -176,8 +183,8 @@ export default function Studio({ doc, setDoc, user, back, leaveRef, refreshUser,
     c.width = Math.round(design.w * s); c.height = Math.round(design.h * s)
     const ctx = c.getContext('2d')
     ctx.scale(s, s)
-    drawPage(ctx, design, page, images, { hide: editing })
-  }, [design, page, images, z, ready, editing])
+    drawPage(ctx, design, page, images, { hide: editing, at: time })
+  }, [design, page, images, z, ready, editing, time])
 
   // ---- mouse and touch ----
   const at = (ev) => { const r = stage.current.getBoundingClientRect(); return [(ev.clientX - r.left) / z, (ev.clientY - r.top) / z] }
@@ -331,35 +338,49 @@ export default function Studio({ doc, setDoc, user, back, leaveRef, refreshUser,
     } catch (e) { setError(e.message) }
     setBusy(false)
   })
-  const exportAs = async ({ format, scale, transparent, all }) => {
-    setBusy(true); setError('')
+  const exportAs = async ({ format, scale, transparent, all, paper, layout, pages: wanted }) => {
+    setBusy(true); setError(''); setDone(0)
     try {
-      const pages = all ? design.pages : [page]
-      const type = format === 'jpg' ? 'image/jpeg' : 'image/png'
-      const urls = []
-      for (const p of pages) {
-        const canvas = await pageToCanvas(design, p, scale, { transparent: transparent && format === 'png' })
-        if (!user.pro) stamp(canvas)
-        urls.push(canvas.toDataURL(type, 0.93))
-      }
-      await api('/exports', { method: 'POST', body: { kind: format.toUpperCase() + ' design' } }) // counted only after the pictures are ready
       const name = (doc.title || 'design').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'design'
-      if (format === 'pdf') setPrinting(urls)
-      else for (const [i, u] of urls.entries()) { download(u, `${name}${urls.length > 1 ? '-' + (i + 1) : ''}.${format}`); await new Promise((r) => setTimeout(r, 250)) }
+      const picture = async (p, i, s) => {
+        const canvas = await pageToCanvas(design, p, s, { transparent: transparent && format === 'png', at: i })
+        if (!user.pro) stamp(canvas)
+        return canvas
+      }
+      const count = () => api('/exports', { method: 'POST', body: { kind: format.toUpperCase() + ' design' } }) // counted only after the file is ready
+      if (format === 'pdf') {
+        const list = all ? sheetsOf(design.pages) : [{ page, i: time }]
+        const pdf = pdfOf(); const own = [design.w, design.h].map((px) => (px * 210) / 1240)
+        const wide = layout !== 'one' && list.length > 1; const across = design.w > design.h
+        const [W, H] = SIZES[paper] ? (across !== wide ? [...SIZES[paper]].reverse() : SIZES[paper]) : wide ? [own[0] * 2, own[1]] : own
+        const room = wide ? W / 2 : W; const { s, x, y } = fitIn(own[0], own[1], room, H)
+        let n = 0
+        for (const side of sides(all ? pickPages(wanted, list.length) : [1], wide ? layout : 'one')) {
+          const pictures = []
+          for (const [k, no] of side.entries()) {
+            if (!no) continue
+            const canvas = await picture(list[no - 1].page, list[no - 1].i, scale)
+            const jpeg = await new Promise((ok, no2) => canvas.toBlob((b) => (b ? ok(b) : no2(new Error(tr('File එක හදන්න බැරි වුණා. පිටු ටිකෙන් ටික ගන්න.')))), 'image/jpeg', 0.88))
+            pictures.push({ jpeg, pw: canvas.width, ph: canvas.height, x: room * k + x, y, w: own[0] * s, h: own[1] * s })
+            canvas.width = canvas.height = 0 // a long diary must not keep every page in memory
+            setDone(++n)
+          }
+          pdf.page(W, H, pictures)
+        }
+        await count()
+        const url = URL.createObjectURL(new Blob(pdf.end(), { type: 'application/pdf' }))
+        download(url, `${name}.pdf`); setTimeout(() => URL.revokeObjectURL(url), 60000)
+      } else {
+        const urls = []
+        for (const p of all ? design.pages : [page]) urls.push((await picture(p, all ? 0 : time, scale)).toDataURL(format === 'jpg' ? 'image/jpeg' : 'image/png', 0.93))
+        await count()
+        for (const [i, u] of urls.entries()) { download(u, `${name}${urls.length > 1 ? '-' + (i + 1) : ''}.${format}`); await new Promise((r) => setTimeout(r, 250)) }
+      }
       setDialog('')
     } catch (e) { setError(e.message); setDialog('') }
     setBusy(false)
     refreshUser()
   }
-  useEffect(() => {
-    if (!printing) return
-    document.body.classList.add('printing-design')
-    const done = () => setPrinting(null)
-    window.addEventListener('afterprint', done)
-    Promise.all([...document.querySelectorAll('.print-pages img')].map((i) => i.decode().catch(() => {}))).then(() => window.print())
-    return () => { document.body.classList.remove('printing-design'); window.removeEventListener('afterprint', done) }
-  }, [printing])
-  const mm = (px) => ((px * 210) / 1240).toFixed(2)
 
   const used = [...new Set(design.pages.flatMap((p) => p.els.flatMap((e) => [e.color, e.fill])).filter((c) => /^#[0-9a-f]{6}$/i.test(c || '')))].slice(0, 12)
   const palette = [...brand.colors, ...used]
@@ -396,6 +417,8 @@ export default function Studio({ doc, setDoc, user, back, leaveRef, refreshUser,
             {tab === 'photo' && (one?.type === 'image' ? <PhotoPanel key={one.id} e={one} url={design.assets[one.asset]} palette={palette} busy={busy} onSet={set} onCrop={() => setDialog('crop')} onErase={() => setDialog('erase')} onReplace={() => setDialog('replace')} onCut={cutOut} />
               : <><p className="note">{tr('පිටුවේ photo එකක් ඔබලා තෝරන්න. නැත්නම් අලුත් එකක් දාන්න.')}</p><button className="primary wide-btn" onClick={() => setTab('uploads')}>{tr('Photo එකක් දාන්න')}</button></>)}
             {tab === 'draw' && <DrawPanel pen={pen} setPen={setPen} palette={palette} />}
+            {tab === 'diary' && <DiaryPanel key={doc._id ? 'd' : 'n'} design={design} page={page} at={time} setAt={setWhen} onRepeat={(repeat) => editPage((p) => ({ ...p, repeat }), 'repeat')}
+              onAdd={(p, size) => { const [w, h] = DIARY_SIZES[size]; insertPage(resizeDesign({ w, h, pages: [p] }, design.w, design.h).pages[0]) }} />}
             {tab === 'layers' && <LayersPanel els={page.els} sel={sel} onSelect={(id) => setSel([id])} onMove={reorder} onLock={(id) => patch([id], (e) => ({ lock: !e.lock }))} />}
             {tab === 'brand' && <BrandPanel user={user} brand={brand} setBrand={setBrand} onError={setError} needPro={needPro} onLogo={(url) => addImage(uid(), url).catch((e) => setError(e.message))} />}
           </aside>
@@ -485,7 +508,7 @@ export default function Studio({ doc, setDoc, user, back, leaveRef, refreshUser,
           </div>
 
           <div className="pages">
-            <div className="page-strip">{design.pages.map((p, i) => <button key={p.id} aria-label={tr('පිටුව {0}', i + 1)} aria-current={i === index} onClick={() => { setPi(i); setSel([]); setEditing(null) }}><PageThumb design={design} page={p} width={110} /><span>{i + 1}</span></button>)}
+            <div className="page-strip">{design.pages.map((p, i) => <button key={p.id} aria-label={tr('පිටුව {0}', i + 1)} aria-current={i === index} onClick={() => { setPi(i); setSel([]); setEditing(null) }}><PageThumb design={design} page={p} width={110} /><span>{i + 1}{p.repeat && ` × ${times(p.repeat)}`}</span></button>)}
               <button className="add-page" onClick={() => insertPage(blankPage())} aria-label={tr('අලුත් පිටුවක්')}>+</button></div>
             <div className="page-tools">
               <button onClick={() => movePage(-1)} disabled={!index} aria-label={tr('පිටුව ඉස්සරහට')}>←</button><button onClick={() => movePage(1)} disabled={index === design.pages.length - 1} aria-label={tr('පිටුව පිටිපස්සට')}>→</button>
@@ -501,29 +524,46 @@ export default function Studio({ doc, setDoc, user, back, leaveRef, refreshUser,
       {dialog === 'replace' && one?.type === 'image' && <LibraryDialog onPick={(u) => replacePhoto(one.id, u.url)} close={() => setDialog('')} />}
       {['download', 'pro', 'resize'].includes(dialog) && <div className="veil" onPointerDown={(e) => e.target === e.currentTarget && setDialog('')}><div className="dialog" role="dialog" aria-modal="true">
         <button className="shut" onClick={() => setDialog('')} aria-label={tr('වහන්න')}>✕</button>
-        {dialog === 'download' && <DownloadForm user={user} pages={design.pages.length} busy={busy} onGo={exportAs} needPro={needPro} />}
+        {dialog === 'download' && <DownloadForm user={user} design={design} busy={busy} done={done} onGo={exportAs} needPro={needPro} />}
         {dialog === 'pro' && <ProInfo user={user} />}
         {dialog === 'resize' && <ResizeForm design={design} onGo={(w, h) => { commit(resizeDesign(latest.current.data, w, h)); setSel([]); setZoom(0); setDialog('') }} />}
       </div></div>}
       {present && <Present design={design} page={page} n={index} onNext={() => (index < design.pages.length - 1 ? setPi(index + 1) : setPresent(false))} onClose={() => setPresent(false)} />}
-      {printing && createPortal(<div className="print-pages"><style>{`@page { size: ${mm(design.w)}mm ${mm(design.h)}mm; margin: 0; }`}</style>{printing.map((u, i) => <img key={i} src={u} alt="" style={{ width: `${mm(design.w)}mm`, height: `${mm(design.h) - 0.3}mm` }} />)}</div>, document.body)}
     </div>
   )
 }
 
-function DownloadForm({ user, pages, busy, onGo, needPro }) {
-  const [o, setO] = useState({ format: 'png', scale: 1, transparent: false, all: true })
+// How large the picture is made. Larger than the design itself comes with Pro.
+const BIGGEST = 8000
+function DownloadForm({ user, design, busy, done, onGo, needPro }) {
+  const [o, setO] = useState({ format: design.diary ? 'pdf' : 'png', layout: 'one', pages: '', size: '1', width: design.w, paper: 'own', transparent: false, all: true })
+  const pages = o.format === 'pdf' ? countOf(design.pages) : design.pages.length
+  const chosen = o.all ? pickPages(o.pages, pages).length : 1
+  const most = Math.min(4, BIGGEST / Math.max(design.w, design.h))
+  const scale = o.size === 'own' ? (Number(o.width) || 0) / design.w : Number(o.size)
+  const ok = chosen > 0 && scale > 0 && scale <= most && design.w * scale >= 50
+  const at = (k) => `${Math.round(design.w * k)} × ${Math.round(design.h * k)} px`
+  const locked = (k) => k > 1 && !user.pro
   const proSet = (change) => (user.pro ? setO({ ...o, ...change }) : needPro())
+  const sizes = [['0.5', tr('පොඩි (WhatsApp වලට)')], ['1', tr('සාමාන්‍ය')], ['2', tr('ලොකු (print වලට)')], ['3', tr('ගොඩක් ලොකු (banner වලට)')]].filter(([k]) => Number(k) <= most)
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onGo(o) }}>
+    <form onSubmit={(e) => { e.preventDefault(); if (locked(scale)) needPro(); else if (ok) onGo({ ...o, scale }) }}>
       <h2>Download</h2>
-      <label>{tr('File වර්ගය')}<select value={o.format} onChange={(e) => setO({ ...o, format: e.target.value })}><option value="png">{tr('PNG (post වලට හොඳම)')}</option><option value="jpg">{tr('JPG (පොඩි file)')}</option><option value="pdf">PDF / Print</option></select></label>
+      <label>{tr('File වර්ගය')}<select value={o.format} onChange={(e) => setO({ ...o, format: e.target.value })}><option value="png">{tr('PNG (post වලට හොඳම)')}</option><option value="jpg">{tr('JPG (පොඩි file)')}</option><option value="pdf">{tr('PDF (print වලට)')}</option></select></label>
+      {o.format === 'pdf' && <label>{tr('කොළයේ ප්‍රමාණය')}<select value={o.paper} onChange={(e) => setO({ ...o, paper: e.target.value })}><option value="own">{tr('Design එකේම ප්‍රමාණය')}</option><SizeOptions /></select></label>}
+      <div className="take-sizes" role="group" aria-label={tr('පින්තූරයේ ප්‍රමාණය')}><b>{o.format === 'pdf' ? tr('පැහැදිලිකම') : tr('පින්තූරයේ ප්‍රමාණය')}</b>
+        {sizes.map(([k, n]) => <button type="button" key={k} aria-pressed={o.size === k} onClick={() => (locked(Number(k)) ? needPro() : setO({ ...o, size: k }))}><span>{n}{locked(Number(k)) && <ProBadge />}</span><small>{at(Number(k))}</small></button>)}
+        {o.format !== 'pdf' && <button type="button" aria-pressed={o.size === 'own'} onClick={() => setO({ ...o, size: 'own' })}><span>{tr('මගේම ප්‍රමාණයක්')}</span><small>{o.size === 'own' && ok ? at(scale) : 'px'}</small></button>}</div>
+      {o.size === 'own' && o.format !== 'pdf' && <label>{tr('පළල (px)')}<input type="number" min="50" max={Math.floor(design.w * most)} value={o.width} onChange={(e) => setO({ ...o, width: e.target.value })} /><small>{ok ? tr('උස ඉබේම ගැළපෙනවා.') : tr('50 ත් {0} ත් අතර ගණනක් දාන්න.', Math.floor(design.w * most))}{locked(scale) && <> <ProBadge /></>}</small></label>}
       {pages > 1 && <label className="tick"><input type="checkbox" checked={o.all} onChange={(e) => setO({ ...o, all: e.target.checked })} /> {tr('පිටු {0}ම', pages)}</label>}
-      <label className="tick"><input type="checkbox" checked={o.scale === 2} onChange={(e) => proSet({ scale: e.target.checked ? 2 : 1 })} /> {tr('දෙගුණයක් ලොකුවට (print වලට)')} <ProBadge /></label>
+      {o.format === 'pdf' && pages > 1 && o.all && <>
+        {design.h > design.w && <label>{tr('කොළයක පිටු')}<select value={o.layout} onChange={(e) => setO({ ...o, layout: e.target.value })}><option value="one">{tr('පිටුව ගානේ කොළයක්')}</option><option value="two">{tr('පිටු 2ක් එක ළඟ')}</option><option value="booklet">{tr('පොතක් වගේ (මැදින් නවන්න)')}</option></select></label>}
+        <label>{tr('පිටු')}<input value={o.pages} inputMode="numeric" placeholder={`1 – ${pages}`} onChange={(e) => setO({ ...o, pages: e.target.value })} /><small>{chosen ? tr('පිටු {0}ක් ගන්නවා.', chosen) : tr('එහෙම පිටුවක් නැහැ.')}</small></label>
+        {o.layout === 'booklet' && chosen > 80 && <p className="note">{tr('නවන පොතකට පිටු 80ට වඩා වැඩියි. මාසෙන් මාසෙට කොටස් කරලා ගන්න, නැත්නම් print shop එකකට සාමාන්‍ය PDF එක දෙන්න.')}</p>}</>}
+      {design.pages.some((p) => p.repeat) && o.format !== 'pdf' && <p className="note">{tr('පින්තූර විදිහට ගද්දී repeat වෙන පිටුවකින් එකයි එන්නේ. සම්පූර්ණ පොතට PDF තෝරන්න.')}</p>}
       {o.format === 'png' && <label className="tick"><input type="checkbox" checked={o.transparent} onChange={(e) => proSet({ transparent: e.target.checked })} /> {tr('පසුබිම නැතුව')} <ProBadge /></label>}
       {!user.pro && <p className="note">{tr('මේ මාසයේ නොමිලේ downloads:')} {user.used} / {user.freeLimit}</p>}
-      {o.format === 'pdf' && <p className="note">{tr('Print window එකේ "Save as PDF" තෝරන්න.')}</p>}
-      <button className="gold" disabled={busy}>{busy ? tr('හැදෙමින්…') : 'Download'}</button>
+      <button className="gold" disabled={busy || !ok}>{busy ? (o.format === 'pdf' && chosen > 1 ? tr('හැදෙමින්… {0} / {1}', done, chosen) : tr('හැදෙමින්…')) : 'Download'}</button>
     </form>
   )
 }

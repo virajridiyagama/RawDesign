@@ -301,7 +301,7 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
     if (!doc || doc.type !== 'paper') return fail(res, 404, 'හමු නොවුණි.')
     if (!isPro(req.user)) return fail(res, 402, 'Word download එක Pro plan එකට අයිති දෙයක්.')
     const scheme = req.query.part === 'scheme'
-    const buffer = await paperToDocx(doc.data, scheme) // build first so a failure costs nothing
+    const buffer = await paperToDocx(doc.data, scheme, str(req.query.size)) // build first so a failure costs nothing
     if (!(await consume(req.user))) return fail(res, 402, limitMessage)
     log(req.user, 'download', scheme ? 'Word marking scheme' : 'Word')
     res.set({

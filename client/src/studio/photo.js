@@ -1,4 +1,5 @@
 import { tr } from '../i18n.js'
+import { cartoon } from './cartoon.js'
 
 // Photo tools that work on pixels. Nothing here changes the stored picture: the
 // settings live on the element and are applied while drawing.
@@ -12,6 +13,10 @@ export const PLAIN = Object.fromEntries(ADJUST.map(([k, , , , d]) => [k, d]))
 // Ready-made looks: small recipes on top of the sliders.
 export const LOOKS = {
   none: [tr('මුල් එක'), {}],
+  cartoon: ['Cartoon', { toon: 'cartoon' }],
+  comic: ['Comic', { toon: 'comic' }],
+  paint: [tr('පින්තාරු'), { toon: 'paint' }],
+  sketch: [tr('පැන්සල'), { toon: 'sketch' }],
   bright: [tr('දීප්තිමත්'), { bright: 1.1, contrast: 1.08, sat: 1.25 }],
   sunny: [tr('හිරු එළිය'), { warm: 0.5, bright: 1.06, sat: 1.12 }],
   cool: [tr('සීතල'), { warm: -0.5, contrast: 1.05 }],
@@ -26,6 +31,8 @@ export const LOOKS = {
   duoPink: ['Duo 2', { duo: ['#3a1078', '#ffb3c7'] }],
   duoLime: ['Duo 3', { duo: ['#0e3b34', '#dcff6e'] }],
 }
+
+export const TOONS = Object.entries(LOOKS).filter(([, [, o]]) => o.toon).map(([k, [name]]) => [k, name])
 
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v)
@@ -63,6 +70,7 @@ export function applyPixels(px, e) {
   const part = (v, plain) => plain + ((v ?? plain) - plain) * amount
   const v = { ...PLAIN, ...Object.fromEntries(Object.keys(PLAIN).map((k) => [k, e[k] ?? PLAIN[k]])) }
   const big = Math.max(w, h)
+  if (look.toon) cartoon(px, look.toon, amount)
   let d = px.data
   if (v.blur || v.sharp) {
     const clear = new Uint8ClampedArray(premultiply(d))
@@ -112,7 +120,7 @@ export function processed(img, e, need) {
   const crop = e.crop || { x: 0, y: 0, w: 1, h: 1 }
   const sw = img.width * crop.w; const sh = img.height * crop.h
   const steps = [160, 320, 640, 960, 1400, 2000, 2800]
-  const longest = Math.min(Math.max(sw, sh), steps.find((s) => s >= need) || 2800)
+  const longest = Math.min(Math.max(sw, sh), steps.find((s) => s >= need) || 2800, LOOKS[e.look]?.[1].toon ? 1400 : 2800) // drawings need no more
   const s = longest / Math.max(sw, sh)
   const key = [crop.x, crop.y, crop.w, crop.h, Math.round(longest), e.look, e.lookAmt, ...ADJUST.map(([k]) => e[k])].join()
   let mine = kept.get(img)

@@ -39,6 +39,7 @@ function QuickStart({ go, createBlank, createDocument }) {
   const items = [
     ['blank', tr('හිස් document'), createDocument, 'A4'],
     ['paper', tr('ප්‍රශ්න පත්‍රය'), () => go('papers'), 'Word / PDF'],
+    ['diary', 'Diary / Planner', () => go('diary'), 'A5 / B5 / A4'],
     ...Object.entries(PRESETS).map(([k, p]) => size(k, p.name, p.w, p.h)),
     ['ai', tr('AI පින්තූර'), () => go('ai')], ['uploads', tr('මගේ uploads'), () => go('uploads')], ['convert', 'FM → Unicode', () => go('convert')],
   ]

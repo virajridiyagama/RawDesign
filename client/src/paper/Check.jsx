@@ -33,7 +33,7 @@ export default function Check({ problems, open, pdf, word, scheme, next, ab, pro
         <button disabled={busy} onClick={word}>Word {!pro && <span className="pro-tag">Pro</span>}</button>
         <button onClick={scheme}>Marking scheme →</button>
       </div>
-      <p className="note">{tr('PDF ගද්දී printer එක විදිහට “Save as PDF” තෝරන්න.')}</p>
+      <p className="note">{tr('A4, A5, A3 වගේ ප්‍රමාණයක් සහ කොළේ පිටු 2ක් දාන විදිහ ඊළඟට තෝරන්න පුළුවන්.')}</p>
       {ab && <><h3>{tr('A / B paper දෙකක්')}</h3>
         <p className="note">{tr('MCQ ප්‍රශ්නයි පිළිතුරුයි වෙන පිළිවෙලකට දාලා දෙවෙනි paper එකක් හදනවා. ඒකටම ගැළපෙන marking scheme එකත් හැදෙනවා.')}</p>
         <button onClick={ab}>{tr('A / B paper හදන්න')}</button></>}

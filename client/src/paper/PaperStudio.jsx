@@ -19,6 +19,7 @@ import Scheme from './Scheme.jsx'
 import AiPaper from './AiPaper.jsx'
 import { abPapers, canShuffle } from '../../../shared/shuffle.js'
 import Check from './Check.jsx'
+import Take, { Sheets } from './Take.jsx'
 import { textFrom } from '../pasteText.js'
 import { readPaper } from '../../../shared/reader.js'
 import { nextPaper, paperProblems } from '../../../shared/paper.js'
@@ -129,6 +130,8 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
   const [open, setOpen] = useState(() => sections[0]?.questions[0]?.id || '')
   const [mobile, setMobile] = useState('edit')
   const [busy, setBusy] = useState(false)
+  const [taking, setTaking] = useState('') // 'pdf' or 'word' while the download window is open
+  const [sheets, setSheets] = useState(null) // what is being printed
   const [bulk, setBulk] = useState(null)
   const [aiPaper, setAiPaper] = useState(null)
   const [kept, setKept] = useState('')
@@ -414,19 +417,17 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
   })
 
   const run = (fn) => async () => { setBusy(true); setError(''); try { await fn() } catch (e) { setError(e.message) } setBusy(false); refreshUser() }
-  const word = run(async () => {
+  const word = (size) => run(async () => {
     const id = await d.save()
-    const url = URL.createObjectURL(await api(`/docs/${id}/docx${tab === 'scheme' ? '?part=scheme' : ''}`, { blob: true }))
+    const url = URL.createObjectURL(await api(`/docs/${id}/docx?size=${size}${tab === 'scheme' ? '&part=scheme' : ''}`, { blob: true }))
     download(url, `${(doc.title || derived(paper) || 'paper').replace(/[\\/:*?"<>|]+/g, ' ')}${tab === 'scheme' ? ' - marking scheme' : ''}.docx`)
     setTimeout(() => URL.revokeObjectURL(url), 10000)
-  })
-  const pdf = run(async () => {
+    setTaking('')
+  })()
+  const pdf = (job) => run(async () => {
     await api('/exports', { method: 'POST', body: { kind: tab === 'scheme' ? 'PDF marking scheme' : 'PDF paper' } })
-    // Printing is opened for this one download only, when the account is not Pro.
-    document.body.classList.add('may-print')
-    if (!user.pro) window.addEventListener('afterprint', () => document.body.classList.remove('may-print'), { once: true })
-    window.print()
-  })
+    setTaking(''); setSheets(job)
+  })()
 
   const starts = startNumbers(paper)
   const text = (value, onChange, rest) => <SInput value={value} onChange={onChange} {...rest} />
@@ -508,8 +509,8 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
         <span className="save-state" role="status">{d.status}</span>
         <button className="wide" onClick={toggleSinhala} title="Ctrl + M" aria-pressed={sinhala}>{sinhala ? tr('සිංහල typing') : 'English typing'}</button>
         <button className="only-small" onClick={() => setMobile(mobile === 'edit' ? 'view' : 'edit')}>{mobile === 'edit' ? tr('බලන්න') : tr('ලියන්න')}</button>
-        <button className="solid" disabled={busy} onClick={user.pro ? word : () => setError(tr('Word download එක Pro plan එකට අයිති දෙයක්.'))}>Word{!user.pro && <span className="pro-tag">Pro</span>}</button>
-        <button className="gold" disabled={busy} onClick={pdf}>PDF</button>
+        <button className="solid" disabled={busy} onClick={() => setTaking('word')}>Word{!user.pro && <span className="pro-tag">Pro</span>}</button>
+        <button className="gold" disabled={busy} onClick={() => setTaking('pdf')}>PDF</button>
       </header>
       {error && <p className="error studio-error" role="alert">{error} <button onClick={() => setError('')} aria-label={tr('වහන්න')}>✕</button></p>}
       <div className="paper-split">
@@ -518,7 +519,7 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
           {['questions', 'header', 'scheme'].includes(tab) && <div className="writing"><VoiceBar getField={voiceField} startLang={set.lang} /><details className="symbols-more"><summary>√ {tr('ගණිත සංකේත')}</summary><div className="symbols" role="toolbar" aria-label={tr('ගණිත සංකේත')}>{TOOLS.map(([n, s]) => <button key={n} onPointerDown={(e) => e.preventDefault()} onClick={() => insert(s)}>{n}</button>)}</div></details></div>}
 
           {tab === 'check' && said && <p className="bank-said said" role="status">{said}</p>}
-          {tab === 'check' && <Check ab={canShuffle(paper) ? makeAB : null} problems={problems} pro={user.pro} busy={busy} pdf={pdf} word={user.pro ? word : () => setError(tr('Word download එක Pro plan එකට අයිති දෙයක්.'))} scheme={() => goTab('scheme')}
+          {tab === 'check' && <Check ab={canShuffle(paper) ? makeAB : null} problems={problems} pro={user.pro} busy={busy} pdf={() => setTaking('pdf')} word={() => setTaking('word')} scheme={() => goTab('scheme')}
             next={() => switchDoc(null, { type: 'paper', ...nextPaper(doc.data, doc.title || derived(paper)), dirty: true })}
             open={(x) => { goTab(x.tab); if (x.q) { setOpen(x.q); setTimeout(() => document.getElementById((x.tab === 'scheme' ? 'ms-' : 'q-') + x.q)?.scrollIntoView({ block: 'center' }), 80) } }} />}
 
@@ -645,6 +646,8 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
           <div className="paper-zoom" style={{ zoom: scale * zoom }}><PaperPages key={tab === 'scheme' ? 'scheme' : 'paper'} scheme={tab === 'scheme'} movable={tab !== 'scheme'} free={!user.pro} data={doc.data} onPick={pick} active={tab === 'questions' ? open : ''} onPages={setCount} pageEdit={tab === 'scheme' ? null : { selected: sel, select: choose, change: patchAt }} decorEdit={tab === 'scheme' ? null : { selected: picked, select: (id) => { setPicked(id); setSel(''); setTab('decor') }, change: setDecor }} /></div>
         </section>
       </div>
+      {taking && <Take first={taking} count={count} scheme={tab === 'scheme'} user={user} busy={busy} close={() => setTaking('')} onPdf={pdf} onWord={word} />}
+      {sheets && <Sheets job={sheets} done={() => setSheets(null)} />}
       {library && <LibraryDialog close={() => setLibrary('')} onPick={async (u) => { const f = await urlToFile(u.url); if (library === 'logo') addLogo(f); else if (library === 'part') addPhotos([f]); else addPicture(f); setLibrary('') }} />}
       {aiPaper && <AiPaper inside {...aiPaper} lang={set.lang} start={{ ...paper.header, lang: set.lang }} close={() => setAiPaper(null)} doneLabel={tr('Paper එකට දාන්න')} onDone={(got) => {
         setAiPaper(null)

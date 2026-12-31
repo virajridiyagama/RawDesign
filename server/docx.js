@@ -6,6 +6,7 @@ import { WORDS, schemePaper, schemeRows, questionLabel, sectionLabel, wordList, 
 import { parseRich, plain } from '../shared/rich.js'
 import { KEYS, gradeLabel, PAIR_HEAD, itemLabel, responseLabel } from '../shared/paper.js'
 import { TERM, coverParts, eitherLine } from '../shared/paper.js'
+import { sizeOf } from '../shared/sheets.js'
 import { PERIODS, SERIES } from '../shared/periodic.js'
 
 // Nirmala UI ships with Windows and covers Sinhala and Latin.
@@ -57,13 +58,14 @@ function image(asset, maxPx) {
   return new ImageRun({ type: m[1] === 'png' ? 'png' : 'jpg', data: Buffer.from(m[2], 'base64'), transformation: { width: Math.round(w * s), height: Math.round(h * s) } })
 }
 
-export async function paperToDocx(data, scheme = false) {
+export async function paperToDocx(data, scheme = false, size = 'A4') {
   const paper = scheme ? schemePaper(normalizePaper(data)) : normalizePaper(data)
   const { settings: set, assets, sections } = paper
   const h = { ...paper.header, grade: gradeLabel(paper.header.grade, set.lang) }
   const words = WORDS[set.lang]
-  const margin = 1000
-  const full = 11906 - margin * 2
+  const [pageW, pageH] = size === 'A4' ? [11906, 16838] : sizeOf(size).map((mm) => Math.round((mm * 1440) / 25.4))
+  const margin = pageW < 10500 ? 700 : 1000
+  const full = pageW - margin * 2
   const gap = 400
   const width = set.cols === 2 ? (full - gap) / 2 : full
   const px = (twips) => twips / 15
@@ -255,7 +257,7 @@ export async function paperToDocx(data, scheme = false) {
   if (key.length) body.push(para([new PageBreak(), run(words.key, { bold: true, size: 30 })]), ...Array.from({ length: Math.ceil(key.length / 5) }, (_, i) => para([run(key.slice(i * 5, i * 5 + 5).join('\t'))], { tabStops: [1, 2, 3, 4].map((n) => ({ type: TabStopType.LEFT, position: n * Math.floor(width / 5) })) })))
 
   const border = { style: BorderStyle.SINGLE, size: 8, space: 14, color: '000000' }
-  const page = { size: { width: 11906, height: 16838 }, margin: { top: margin, bottom: margin, left: margin, right: margin }, ...(['exam', 'unit', 'kids', ...TERM].includes(set.style) && { borders: { pageBorderTop: border, pageBorderBottom: border, pageBorderLeft: border, pageBorderRight: border } }) }
+  const page = { size: { width: pageW, height: pageH }, margin: { top: margin, bottom: margin, left: margin, right: margin }, ...(['exam', 'unit', 'kids', ...TERM].includes(set.style) && { borders: { pageBorderTop: border, pageBorderBottom: border, pageBorderLeft: border, pageBorderRight: border } }) }
   const footers = { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ font: FONT, size: 18, children: ['- ', PageNumber.CURRENT, ' -'] })] })] }) }
   const doc = new Document({
     styles: { default: { document: { run: { font: FONT, size: Math.round(set.size * 1.6) } } } },
