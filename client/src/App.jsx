@@ -17,6 +17,7 @@ const PaperStudio = later(() => import('./paper/PaperStudio.jsx'))
 const Studio = later(() => import('./studio/Studio.jsx'))
 const DiaryMaker = later(() => import('./studio/DiaryMaker.jsx'))
 const Convert = later(() => import('./files/Convert.jsx'))
+const Guide = later(() => import('./Guide.jsx'))
 const Designer = later(() => import('./Designer.jsx'))
 const KINDS = { cover: tr('Cover පිටුව'), post: 'Post design' }
 const Wait = ({ children }) => <Guard><Suspense fallback={<p className="auth">Loading…</p>}>{children}</Suspense></Guard>
@@ -117,6 +118,7 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(Boolean(getToken()))
   const [page, setPage] = useState('home')
+  const [want, setWant] = useState('') // what the papers page opens at once: 'paste', 'file', 'new' or 'auto'
   const [doc, setDoc] = useState(null)
   const [sinhala, setSinhala] = useState(lang === 'si')
   const [error, setError] = useState('')
@@ -204,11 +206,17 @@ export default function App() {
     )
   }
 
-  const go = async (p) => {
+  const go = async (p, first = '') => {
     if (doc && leaveRef.current && !(await leaveRef.current())) return
     if ((p !== 'home' && page === 'home' && !doc) || route) forward()
     lastHash.current = window.location.hash
-    setDoc(null); setPage(p); setError(''); window.scrollTo(0, 0)
+    setDoc(null); setPage(p); setWant(first); setError(''); window.scrollTo(0, 0)
+  }
+  // The buttons of the guide open the real thing.
+  const act = (what, make) => {
+    if (what === 'starter') return begin({ type: 'paper', title: '', data: withMine(make(), user.mine) })
+    if (what === 'template') return begin({ type: 'paper', template: true, title: '', data: withMine(newTemplate(lang), user.mine) })
+    return ['paste', 'file', 'new', 'auto'].includes(what) ? go('papers', what) : go(what)
   }
   if (doc && (doc.type === 'design' || doc.type === 'paper')) {
     const Full = doc.type === 'paper' ? PaperStudio : Studio
@@ -218,7 +226,7 @@ export default function App() {
       </TypingContext.Provider>
     )
   }
-  const side = [['home', 'home', tr('මුල් පිටුව')], ['papers', 'pencil', tr('ප්‍රශ්න පත්‍ර')], ['mytemplates', 'layers', tr('මගේ templates')], ['bank', 'book', tr('ප්‍රශ්න බැංකුව')], ['projects', 'folder', tr('මගේ වැඩ')], ['uploads', 'upload', tr('මගේ uploads')], ['templates', 'grid', tr('Design templates')], ['ai', 'spark', tr('AI පින්තූර')], ['convert', 'font', 'Word ↔ PDF'], ['pro', 'crown', user.trial ? tr('Trial: දවස් {0}', user.trial) : user.pro ? 'Pro (active)' : tr('Pro ගන්න')]]
+  const side = [['home', 'home', tr('මුල් පිටුව')], ['papers', 'pencil', tr('ප්‍රශ්න පත්‍ර')], ['guide', 'bulb', tr('Paper හදන හැටි')], ['mytemplates', 'layers', tr('මගේ templates')], ['bank', 'book', tr('ප්‍රශ්න බැංකුව')], ['projects', 'folder', tr('මගේ වැඩ')], ['uploads', 'upload', tr('මගේ uploads')], ['templates', 'grid', tr('Design templates')], ['ai', 'spark', tr('AI පින්තූර')], ['convert', 'font', 'Word ↔ PDF'], ['pro', 'crown', user.trial ? tr('Trial: දවස් {0}', user.trial) : user.pro ? 'Pro (active)' : tr('Pro ගන්න')]]
 
   return (
     <TypingContext.Provider value={sinhala}>
@@ -230,15 +238,16 @@ export default function App() {
         <button onClick={() => { if (!doc?.dirty || window.confirm(tr('Save නොකළ වෙනස්කම් නැති වේවි. Logout වන්නද?'))) { setToken(''); forgetLibrary(); setUser(null); setDoc(null); setPage('home') } }}>Logout</button>
       </nav></header>
       {!doc && <Announcement user={user} />}
-      {route && !doc ? <InfoPage route={route} user={user} /> : <div className={doc ? 'plain' : 'shell'}>
+      {route && !doc ? <InfoPage route={route} user={user} act={act} /> : <div className={doc ? 'plain' : 'shell'}>
       {!doc && <nav className="sidenav" aria-label={tr('ප්‍රධාන menu')}>{side.map(([k, icon, name]) => <button key={k} className={k === 'pro' ? 'last' : ''} aria-pressed={page === k} onClick={() => go(k)}><Ico name={icon} />{name}</button>)}</nav>}
       <main>
         {error && <p className="error card">{error}</p>}
         {sinhala && doc && <p className="hint">{tr('Singlish වලින් ගහලා space ඔබන්න: amma → අම්ම, ammaa → අම්මා, paasala → පාසල. (th=ත, t=ට, dh=ද, d=ඩ, A=ඇ, uu=ඌ, oo=ඕ, x=ං)')}</p>}
         <Wait>{doc ? <Editor doc={doc} setDoc={setDoc} back={back} leaveRef={leaveRef} refreshUser={refreshUser} onError={setError} />
           : page === 'diary' ? <DiaryMaker user={user} onError={setError} onDone={(data, title) => begin({ type: 'design', title, data, dirty: true })} />
+          : page === 'guide' ? <div className="guide-page"><h1>{tr('Paper එකක් හදන හැටි')}</h1><Guide act={act} /></div>
           : page === 'convert' ? <Convert refreshUser={refreshUser} />
-          : <Dashboard key={page} view={page} lang={lang} go={go} user={user} refreshUser={refreshUser} open={open} onError={setError} createPaper={(data, dirty, look) => begin({ type: 'paper', title: '', data: withMine(data, user.mine, look), dirty })}
+          : <Dashboard key={page} view={page} want={want} wanted={() => setWant('')} lang={lang} go={go} user={user} refreshUser={refreshUser} open={open} onError={setError} createPaper={(data, dirty, look) => begin({ type: 'paper', title: '', data: withMine(data, user.mine, look), dirty })}
             createNext={(id) => api('/docs/' + id).then((d) => begin({ type: 'paper', ...nextPaper(d.data, d.title), dirty: true }), (e) => setError(e.message))}
             createTemplate={() => begin({ type: 'paper', template: true, title: '', data: withMine(newTemplate(lang), user.mine) })} fromTemplate={(data) => begin({ type: 'paper', title: '', data: structuredClone(data), dirty: true })}
             createBlank={(w, h) => begin({ type: 'design', title: '', data: blankDesign(w, h) })} createWith={(w, h, url) => begin({ type: 'design', title: '', data: withBackground(blankDesign(w, h), url), dirty: true })} createFrom={(t) => begin({ type: 'design', title: t.name, data: t.make(t.color), dirty: true })} />}</Wait>

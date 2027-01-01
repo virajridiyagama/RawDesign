@@ -6,8 +6,8 @@ export const uid = () => Math.random().toString(36).slice(2, 10)
 
 // Words printed on the paper follow the paper's own language, not the language of the site.
 export const WORDS = {
-  si: { time: 'කාලය', marks: 'ලකුණු', name: 'නම', index: 'විභාග අංකය', instructions: 'උපදෙස් :', next: '[අනෙක් පිටුව බලන්න.', key: 'පිළිතුරු', question: 'ප්‍රශ්න අංකය', got: 'ලැබූ ලකුණු', total: 'එකතුව', among: 'ඉහත ප්‍රකාශ අතුරෙන්,', scheme: 'ලකුණු දීමේ පටිපාටිය', special: 'විශේෂ උපදෙස් :', each: 'එක් පිළිතුරකට ලකුණු {0} බැගින්', aim: 'අපේක්ෂණය', outcomes: 'ඉගෙනුම් පල', note: 'සැලකිය යුතුයි', why: 'පැහැදිලි කිරීම්', qno: 'ප්‍රශ්න අංකය', ans: 'පිළිතුර', part: 'කොටස', no: 'අංක', grade: 'ශ්‍රේණිය', subject: 'විෂය', important: 'වැදගත් :', examiner: 'පරීක්ෂකගේ ප්‍රයෝජනය සඳහා පමණි', final: 'අවසාන ලකුණු', digits: 'ඉලක්කමින්', letters: 'අකුරින්', sign: 'අත්සන', signers: ['උත්තර පත්‍ර පරීක්ෂක 1', 'උත්තර පත්‍ර පරීක්ෂක 2', 'ලකුණු පරීක්ෂා කළේ', 'අධීක්ෂණය කළේ'], rights: 'සියලු හිමිකම් ඇවිරිණි', by: 'සැකසුම', reading: 'අමතර කියවීම් කාලය', page: 'පිටුව {0} / {1}', luck: 'ඔබට ජය!', either: '{0} ප්‍රශ්නවලින් එකකට පමණක් පිළිතුරු සපයන්න.', or: ' හෝ ' },
-  en: { time: 'Time', marks: 'Marks', name: 'Name', index: 'Index No.', instructions: 'Instructions:', next: '[See next page.', key: 'Answers', question: 'Question No.', got: 'Marks obtained', total: 'Total', among: 'Of the above statements,', scheme: 'Marking Scheme', special: 'Special instructions:', each: '{0} mark(s) for each answer', aim: 'Aim', outcomes: 'Learning outcomes', note: 'Note', why: 'Explanations', qno: 'Question No.', ans: 'Answer', part: 'Part', no: 'No.', grade: 'Grade', subject: 'Subject', important: 'Important:', examiner: "For Examiner's Use Only", final: 'Final Marks', digits: 'In numbers', letters: 'In words', sign: 'Signature', signers: ['Marking examiner 1', 'Marking examiner 2', 'Marks checked by', 'Supervised by'], rights: 'All rights reserved', by: 'Prepared by', reading: 'Extra reading time', page: 'Page {0} of {1}', luck: 'Good luck!', either: 'Answer only one of questions {0}.', or: ' or ' },
+  si: { time: 'කාලය', marks: 'ලකුණු', name: 'නම', index: 'විභාග අංකය', instructions: 'උපදෙස් :', next: '[අනෙක් පිටුව බලන්න.', nextNo: '[{0} වැනි පිටුව බලන්න.', key: 'පිළිතුරු', question: 'ප්‍රශ්න අංකය', got: 'ලැබූ ලකුණු', total: 'එකතුව', among: 'ඉහත ප්‍රකාශ අතුරෙන්,', scheme: 'ලකුණු දීමේ පටිපාටිය', special: 'විශේෂ උපදෙස් :', each: 'එක් පිළිතුරකට ලකුණු {0} බැගින්', aim: 'අපේක්ෂණය', outcomes: 'ඉගෙනුම් පල', note: 'සැලකිය යුතුයි', why: 'පැහැදිලි කිරීම්', qno: 'ප්‍රශ්න අංකය', ans: 'පිළිතුර', part: 'කොටස', no: 'අංක', grade: 'ශ්‍රේණිය', subject: 'විෂය', important: 'වැදගත් :', examiner: 'පරීක්ෂකගේ ප්‍රයෝජනය සඳහා පමණි', final: 'අවසාන ලකුණු', digits: 'ඉලක්කමින්', letters: 'අකුරින්', sign: 'අත්සන', signers: ['උත්තර පත්‍ර පරීක්ෂක 1', 'උත්තර පත්‍ර පරීක්ෂක 2', 'ලකුණු පරීක්ෂා කළේ', 'අධීක්ෂණය කළේ'], rights: 'සියලු හිමිකම් ඇවිරිණි', by: 'සැකසුම', reading: 'අමතර කියවීම් කාලය', page: 'පිටුව {0} / {1}', luck: 'ඔබට ජය!', either: '{0} ප්‍රශ්නවලින් එකකට පමණක් පිළිතුරු සපයන්න.', or: ' හෝ ' },
+  en: { time: 'Time', marks: 'Marks', name: 'Name', index: 'Index No.', instructions: 'Instructions:', next: '[See next page.', nextNo: '[See page {0}.', key: 'Answers', question: 'Question No.', got: 'Marks obtained', total: 'Total', among: 'Of the above statements,', scheme: 'Marking Scheme', special: 'Special instructions:', each: '{0} mark(s) for each answer', aim: 'Aim', outcomes: 'Learning outcomes', note: 'Note', why: 'Explanations', qno: 'Question No.', ans: 'Answer', part: 'Part', no: 'No.', grade: 'Grade', subject: 'Subject', important: 'Important:', examiner: "For Examiner's Use Only", final: 'Final Marks', digits: 'In numbers', letters: 'In words', sign: 'Signature', signers: ['Marking examiner 1', 'Marking examiner 2', 'Marks checked by', 'Supervised by'], rights: 'All rights reserved', by: 'Prepared by', reading: 'Extra reading time', page: 'Page {0} of {1}', luck: 'Good luck!', either: 'Answer only one of questions {0}.', or: ' or ' },
 }
 export const SECTION_TYPES = {
   mcq: { label: 'බහුවරණ', si: 'නිවැරදි හෝ ඉතාමත් ගැළපෙන පිළිතුර තෝරන්න.', en: 'Choose the correct or most appropriate answer.' },
@@ -38,7 +38,7 @@ export const responseLabel = (i) => `(${String.fromCharCode(97 + (i % 26))})`
 export const itemLabel = (i) => `${ROMAN[i] || i + 1}.`
 export const hasParts = (type) => type === 'structured' || type === 'essay'
 // Headers of term tests and model papers. Their parts are named by their own titles, not by I, II.
-export const TERM = ['term', 'board', 'model']
+export const TERM = ['adv', 'term', 'board', 'model']
 export const NUMBERS = ['', 'two', 'round']
 // What the lines under a part of a question can be instead.
 export const ROOMS = ['axes', 'graph', 'box']
@@ -60,8 +60,8 @@ export function newQuestion(type, options = 5) {
 }
 export const newSection = (type, lang = 'si') => ({ id: uid(), type, title: SECTION_TYPES[type][lang], marks: '', questions: type === 'task' || type === 'free' ? [] : [newQuestion(type)], ...(type === 'task' && { space: { kind: 'rule', n: 8 } }) })
 
-const newHeader = { school: '', exam: '', grade: '', subject: '', time: '', paperNo: '', code: '', marks: '', topic: '', school2: '', exam2: '', subject2: '', time2: '', reading: '', by: '' }
-const SETTINGS = { style: 'exam', unit: false, lang: 'si', cols: 1, noWrite: false, size: 13, continuous: true, name: false, marksTable: false, key: false, watermark: '', accent: '#1433c4', border: '', borderColor: '#000000', font: 'sans', logo: '', numbers: '', cover: false, room: 0, pad: 58 }
+const newHeader = { school: '', exam: '', grade: '', subject: '', time: '', paperNo: '', code: '', marks: '', topic: '', school2: '', exam2: '', subject2: '', time2: '', reading: '', by: '', part: '' }
+const SETTINGS = { style: 'exam', unit: false, lang: 'si', cols: 1, noWrite: false, size: 13, continuous: true, name: false, marksTable: false, key: false, watermark: '', accent: '#1433c4', border: '', borderColor: '#000000', font: 'sans', logo: '', numbers: '', start: 1, page: 1, cover: false, room: 0, pad: 58 }
 export const newPaper = (settings = {}) => ({
   header: { ...newHeader },
   settings: { ...SETTINGS, ...settings }, instructions: [], assets: {}, sections: [newSection('mcq', settings.lang)],
@@ -108,6 +108,9 @@ export function normalizePaper(p) {
   // Where the first questions begin on page one, and how far the words stay from the sides of the paper.
   settings.room = Math.round(num(settings.room, 0, 900, 0))
   settings.pad = Math.round(num(settings.pad, 30, 120, 58))
+  // Part B printed on its own can go on from question 5 and page 9.
+  settings.start = Math.floor(num(settings.start, 1, 99, 1))
+  settings.page = Math.floor(num(settings.page, 1, 99, 1))
   // A part made narrower than the page: x and w in % of the line, gap is the room left above it.
   const placed = (b) => { if (!b || typeof b !== 'object') return null; const w = num(b.w, 25, 100, 100); return { w, x: num(b.x, 0, 100 - w, 0), gap: num(b.gap, 0, 700, 0) } }
   const points = (v) => list(v).slice(0, 30).map((x, i) => ({ id: x.id || `m${i}`, text: String(x.text ?? ''), marks: String(x.marks ?? '').slice(0, 20) }))
@@ -167,14 +170,18 @@ export function coverParts(paper) {
   return parts.map(({ part, choice, rows }) => ({ part, rows: (choice || many) && rows.length > 1 ? [`${rows[0]} – ${rows.at(-1)}`] : rows }))
 }
 
+// "AL/2027/01-S-II (B)" gives the boxes 01, S and II; the whole line is printed at the top of each page.
+export const codeBoxes = (code) => String(code || '').replace(/\([^)]*\)/g, ' ').split(/[\s/,-]+/).filter(Boolean).slice(-3)
+
 export const lineCount = (v) => Math.min(40, Math.max(0, Math.floor(Number(v) || 0)))
 export const partLabel = (i) => `(${String.fromCharCode(97 + (i % 26))})`
 export const subLabel = (i) => `(${(ROMAN[i] || String(i + 1)).toLowerCase()})`
 export const statementLabel = (i) => `(${String.fromCharCode(65 + (i % 26))})`
 // First question number of each section.
 export function startNumbers(paper) {
-  let n = 1
-  return paper.sections.map((s) => { const at = paper.settings.continuous ? n : 1; n += s.questions.filter((_, i) => !isOr(s, i)).length; return at })
+  const first = Number(paper.settings.start) || 1
+  let n = first
+  return paper.sections.map((s) => { const at = paper.settings.continuous ? n : first; n += s.questions.filter((_, i) => !isOr(s, i)).length; return at })
 }
 // How many answer columns fit in a line of the given width (in characters).
 export function optionColumns(q, chars) {

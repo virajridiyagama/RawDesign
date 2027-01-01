@@ -1,5 +1,6 @@
 // Header, footer and information pages of the public site.
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import { Guard, later } from './lazy.jsx'
 import { BRAND, Logo } from './brand.jsx'
 import { tr } from './i18n.js'
 import { Film } from './Tutorial.jsx'
@@ -14,6 +15,7 @@ export const CONTACT = {
   email: '',
 }
 
+const Guide = later(() => import('./Guide.jsx'))
 const phone = '072 361 2940'
 
 export const Todo = ({ children }) => <mark className="todo">[{children}]</mark>
@@ -59,7 +61,7 @@ export function SiteFooter() {
     <footer className="site-footer"><div className="inner">
       <div><Logo /><p>{BRAND.tagline}</p></div>
       <nav aria-label={tr('පිටු')}>
-        {['plans', 'about', 'contact', 'faq'].map((k) => <a key={k} href={'#/' + k}>{PAGES[k].title}</a>)}
+        {['guide', 'plans', 'about', 'contact', 'faq'].map((k) => <a key={k} href={'#/' + k}>{PAGES[k].title}</a>)}
       </nav>
       <nav aria-label={tr('නීති')}>
         {['privacy', 'terms', 'refund'].map((k) => <a key={k} href={'#/' + k}>{PAGES[k].title}</a>)}
@@ -142,14 +144,15 @@ const PAGES = {
       </>
     ),
   },
-  help: { title: tr('උදව්'), body: () => <><Film /><Written name="help" /><p><a href="#/faq">{tr('නිතර අහන ප්‍රශ්න')}</a> · <a href="#/contact">{tr('සම්බන්ධ වෙන්න')}</a></p></> },
+  guide: { title: tr('Paper එකක් හදන හැටි'), wide: true, body: (p) => <Guard><Suspense fallback={<p>Loading…</p>}><Guide {...p} /></Suspense></Guard> },
+  help: { title: tr('උදව්'), body: () => <><Film /><p><a className="button gold" href="#/guide">{tr('පියවරෙන් පියවර guide එක')} →</a></p><Written name="help" /><p><a href="#/faq">{tr('නිතර අහන ප්‍රශ්න')}</a> · <a href="#/contact">{tr('සම්බන්ධ වෙන්න')}</a></p></> },
   faq: { title: 'FAQ', heading: tr('නිතර අහන ප්‍රශ්න'), body: () => <Questions /> },
   privacy: { title: tr('පෞද්ගලිකත්වය'), body: () => <><Dated /><Written name="privacy" /></> },
   terms: { title: tr('කොන්දේසි'), body: () => <><Dated /><Written name="terms" /></> },
   refund: { title: tr('මුදල් ආපසු ගෙවීම'), body: () => <><Dated /><Written name="refund" /></> },
 }
 
-export function InfoPage({ route, user, onAuth }) {
+export function InfoPage({ route, user, onAuth, act }) {
   const page = PAGES[route]
   useEffect(() => {
     const before = document.title
@@ -159,7 +162,7 @@ export function InfoPage({ route, user, onAuth }) {
   return (
     <article className={'inner info' + (page.wide ? ' wide' : '')}>
       <h1>{page.heading || page.title}</h1>
-      {page.body({ user, onAuth })}
+      {page.body({ user, onAuth, act })}
     </article>
   )
 }

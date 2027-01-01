@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { STARTERS, fromStarter } from '../client/src/paper/starters.js'
 import { paperToDocx } from '../server/docx.js'
-import { coverParts, eitherLine, isAnswered, isChoice, nextPaper, normalizePaper, paperProblems, questionLabel, startNumbers, withMine } from '../shared/paper.js'
+import { codeBoxes, coverParts, eitherLine, isAnswered, isChoice, nextPaper, normalizePaper, paperProblems, questionLabel, startNumbers, withMine } from '../shared/paper.js'
 
-const TERMS = STARTERS.filter((s) => s.group === 't')
+const TERMS = STARTERS.filter((s) => ['t', 'y'].includes(s.group))
 const names = (paper) => { const at = startNumbers(paper); return paper.sections.map((s, si) => s.questions.map((_, i) => questionLabel(paper, at[si], i, s))) }
 
 test('question numbers follow the chosen form, and a choice shares its number', () => {
@@ -29,8 +29,28 @@ test('term test papers: with a subject they have the usual questions, also in th
   assert.equal(withMine(paper, { school: 'X' }).header.school2, '')
 })
 
+test('part B on its own goes on from question 5 and page 9, and the code fills three boxes', () => {
+  const b = normalizePaper(fromStarter(STARTERS.find((s) => s.key === 'phy2b'), 'si'))
+  assert.deepEqual(names(b), [['05.', '06.', '07.', '08.', '09(A)', '09(B)', '10(A)', '10(B)']])
+  assert.equal(b.settings.page, 9)
+  assert.deepEqual(codeBoxes(b.header.code), ['01', 'S', 'II'])
+  assert.deepEqual(codeBoxes('01 E I'), ['01', 'E', 'I'])
+  assert.equal(normalizePaper({ settings: { start: 'x', page: -4 } }).settings.start, 1)
+  const other = fromStarter(STARTERS.find((s) => s.key === 'phy2b'), 'si', { subject: ['රසායන විද්‍යාව', 'Chemistry'] })
+  assert.deepEqual(other.assets, {})
+  assert.deepEqual(names(normalizePaper(other)), names(b))
+})
+
+test('the marks of the sample physics questions add up', () => {
+  for (const s of STARTERS.filter((x) => x.group === 'y')) for (const q of s.make('en').sections.flatMap((x) => x.questions)) {
+    if (!q.parts) continue
+    const all = q.parts.flatMap((p) => [p, ...(p.subs || [])]).reduce((n, p) => n + Number(p.marks || 0), 0)
+    assert.equal(all, Number(q.marks), q.text)
+  }
+})
+
 test('every term test paper is complete, answered and opens in Word, in both languages', async () => {
-  assert.equal(TERMS.length, 7)
+  assert.equal(TERMS.length, 11)
   for (const s of TERMS) for (const l of ['si', 'en']) {
     const paper = normalizePaper(fromStarter(s, l))
     assert.deepEqual(paperProblems(paper).filter((x) => x.must), [], s.key + l)

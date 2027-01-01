@@ -82,7 +82,8 @@ function Starters({ createPaper, lang, user, go }) {
   const show = (g) => { setGroup(g); setGrade(''); setSubject(''); sessionStorage.setItem('papers', g) }
   return (
     <>
-      <div className="row wrap filters groups">{Object.entries(GROUPS).map(([k, n]) => <button key={k} aria-pressed={group === k} onClick={() => show(k)}>{tr(n)}{k === 't' && <span className="new-tag">{tr('අලුත්')}</span>}</button>)}</div>
+      <div className="row wrap filters groups">{Object.entries(GROUPS).map(([k, n]) => <button key={k} aria-pressed={group === k} onClick={() => show(k)}>{tr(n)}{k === 'y' && <span className="new-tag">{tr('අලුත්')}</span>}</button>)}</div>
+      {group === 'y' && <p className="note">{tr('A/L II පත්‍රයේ විලාසයෙන්. වෙන විෂයකටත් ගන්න පුළුවන්: පහළින් විෂය තෝරන්න.')}</p>}
       {group === 't' && <p className="note">{tr('පාසල් වාර විභාග වල විලාසයෙන්. Template එකක් ඔබන්න, ආයතනයේ නම දාන්න, ප්‍රශ්න paste කරන්න.')}</p>}
       <div className="row wrap choose">
         <label>{tr('Medium එක')}<select value={medium} onChange={(e) => setMedium(e.target.value)}><option value="si">සිංහල</option><option value="en">English</option></select></label>
@@ -132,14 +133,15 @@ function Wall({ items, onPick, first }) {
   return <div className="masonry" ref={ref}>{walls.map((w, i) => <div key={i}>{!i && first}{w.items.map((t) => <button key={t.id} onClick={() => onPick(t)}><TemplateThumb item={t} /><span>{t.name}<small>{PRESETS[t.preset].name}</small></span></button>)}</div>)}</div>
 }
 
-export default function Dashboard({ view, lang, go, user, refreshUser, createWith, open, createPaper, createNext, createTemplate, fromTemplate, createBlank, createFrom, onError }) {
+export default function Dashboard({ view, want, wanted, lang, go, user, refreshUser, createWith, open, createPaper, createNext, createTemplate, fromTemplate, createBlank, createFrom, onError }) {
   const [docs, setDocs] = useState(null)
   const [query, setQuery] = useState('')
   const [preset, setPreset] = useState('')
   const [topic, setTopic] = useState('')
   const [look, setLook] = useState(null)
-  const [aiPaper, setAiPaper] = useState(null) // { first, given }
-  const [auto, setAuto] = useState(false)
+  const [aiPaper, setAiPaper] = useState(() => (['paste', 'file', 'new'].includes(want) ? { first: want } : null)) // { first, given }
+  const [auto, setAuto] = useState(want === 'auto')
+  useEffect(() => { if (want) wanted() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [film, setFilm] = useState(false)
   // Ctrl+V anywhere on these pages starts a paper from what was copied.
   const listening = (view === 'home' || view === 'papers') && !aiPaper && !auto
@@ -167,7 +169,7 @@ export default function Dashboard({ view, lang, go, user, refreshUser, createWit
       {(view === 'papers' || view === 'home') && !query && <><div className="make-ways">
         <button onClick={() => setAuto(true)}><Ico name="layers" size={26} /><span><b>{tr('ඉබේ හැදෙන paper')}</b><small>{tr('ශ්‍රේණිය, පාඩම, ප්‍රශ්න ගණන දුන්නම බැංකුවෙන් හැදෙනවා')}</small></span></button>
         <button onClick={() => setAiPaper({ first: 'file' })}><Ico name="upload" size={26} /><span><b>{tr('Word / PDF upload')}</b><small>{tr('පරණ paper එකේ ප්‍රශ්න වෙන් වෙලා එනවා')}</small></span></button>
-      </div><div className="ai-card"><Ico name="spark" size={28} /><p className="grow"><b>{tr('ප්‍රශ්න paste කරන්න, paper එක හැදෙනවා')}</b><span>{tr('ChatGPT, Gemini, Word වලින් copy කරපු text එක දාන්න. Paper එකයි marking scheme එකයි තත්පර කිහිපයකින්.')}</span></p><span className="row wrap"><button className="gold" onClick={() => setAiPaper({ first: 'paste' })}>{tr('Text එක paste කරන්න')}</button><button onClick={() => setAiPaper({ first: 'new' })}>{tr('AI එකෙන් ප්‍රශ්න ගන්න')}</button><button onClick={() => setFilm(true)}>▶ {tr('හදන හැටි බලන්න')}</button></span></div></>}
+      </div><div className="ai-card"><Ico name="spark" size={28} /><p className="grow"><b>{tr('ප්‍රශ්න paste කරන්න, paper එක හැදෙනවා')}</b><span>{tr('ChatGPT, Gemini, Word වලින් copy කරපු text එක දාන්න. Paper එකයි marking scheme එකයි තත්පර කිහිපයකින්.')}</span></p><span className="row wrap"><button className="gold" onClick={() => setAiPaper({ first: 'paste' })}>{tr('Text එක paste කරන්න')}</button><button onClick={() => setAiPaper({ first: 'new' })}>{tr('AI එකෙන් ප්‍රශ්න ගන්න')}</button><button onClick={() => setFilm(true)}>▶ {tr('හදන හැටි බලන්න')}</button><button onClick={() => go('guide')}>{tr('පියවරෙන් පියවර guide එක')}</button></span></div></>}
       {film && <Tutorial close={() => setFilm(false)} />}
       {aiPaper && <AiPaper lang={lang} {...aiPaper} start={user.mine} close={() => setAiPaper(null)} doneLabel={tr('Paper එක හදන්න')} onDone={(got, medium) => { setAiPaper(null); const p = newPaper({ lang: medium }); const made = { ...p, header: { ...p.header, ...got.header }, assets: { ...p.assets, ...got.assets }, sections: got.sections }; createPaper(made, true, true); if (got.keep) saveToBank(bankItems(normalizePaper(made))).catch((e) => window.alert(tr('බැංකුවට දාන්න බැරි වුණා:') + ' ' + e.message)) }} />}
       {auto && <AutoPaper start={user.mine} close={() => setAuto(false)} onFill={() => { setAuto(false); setAiPaper({ first: 'file' }) }} onDone={(items, about) => { setAuto(false); const p = newPaper({ lang }); createPaper(addFromBank({ ...p, header: { ...p.header, ...Object.fromEntries(Object.entries(about).filter(([, v]) => v)) }, sections: [] }, items).paper, true, true) }} />}

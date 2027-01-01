@@ -1095,6 +1095,21 @@ const EN = {
   'උදා: book, flower, sky': "e.g. book, flower, sky",
   'Photos හොයන්න': "Search photos",
   'ගැළපෙන photo එකක් නැහැ.': "No matching photo.",
+  'Paper හදන හැටි': "How to make a paper",
+  'A/L II පත්‍රයේ විලාසයෙන්. වෙන විෂයකටත් ගන්න පුළුවන්: පහළින් විෂය තෝරන්න.': "In the style of an A/L paper II. It works for other subjects too: choose one below.",
+  'පියවරෙන් පියවර guide එක': "Step by step guide",
+  'කොටසේ නම (උදා: B කොටස - රචනා)': "Name of the part (e.g. Part B - Essay)",
+  'පළමු ප්‍රශ්නයේ අංකය': "First question number",
+  'පළමු පිටුවේ අංකය': "First page number",
+  'A/L විභාග (රාමුව, අංක කොටු)': "A/L exam (frame, code boxes)",
+  'Physics II – සම්පූර්ණ පත්‍රය (A + B)': "Physics II – full paper (A + B)",
+  'Cover පිටුව, ලකුණු වගුව, ලියන ඉඩ, රචනා 05 – 10': "Cover page, marks table, room to write, essays 05 – 10",
+  'Physics II A – ව්‍යුහගත රචනා': "Physics II A – structured essay",
+  'ප්‍රශ්න 01 – 04, තිත් ඉරි, අක්ෂ, “නොලියන්න” තීරුව': "Questions 01 – 04, dotted lines, axes, “Do not write” strip",
+  'Physics II B – රචනා': "Physics II B – essay",
+  'ප්‍රශ්න 05 – 10, පිටු අංක 9 සිට, (a)(i) කොටස්, රූප': "Questions 05 – 10, pages from 9, (a)(i) parts, figures",
+  'Physics I – බහුවරණ': "Physics I – MCQ",
+  'ප්‍රශ්න 50, පිළිතුරු 5, එකම රාමුව': "50 questions, 5 answers, the same frame",
 }
 
 const read = () => { try { return localStorage.getItem('lang') === 'en' ? 'en' : 'si' } catch { return 'si' } }

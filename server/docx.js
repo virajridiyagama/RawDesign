@@ -1,11 +1,11 @@
 import {
   AlignmentType, BorderStyle, Document, Footer, HeightRule, ImageRun, Math as Equation, MathFraction, MathRadical, MathRun, MathSubScript, MathSuperScript,
-  Packer, PageBreak, PageNumber, Paragraph, SectionType, ShadingType, TabStopType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType,
+  Header, Packer, PageBreak, PageNumber, Paragraph, SectionType, ShadingType, TabStopType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType,
 } from 'docx'
 import { fillHead, WORDS, schemePaper, schemeRows, questionLabel, sectionLabel, wordList, lineCount, normalizePaper, optionColumns, partLabel, shuffledAnswers, startNumbers, statementLabel, subLabel } from '../shared/paper.js'
 import { parseRich, plain } from '../shared/rich.js'
 import { KEYS, gradeLabel, PAIR_HEAD, itemLabel, responseLabel } from '../shared/paper.js'
-import { TERM, coverParts, eitherLine } from '../shared/paper.js'
+import { TERM, codeBoxes, coverParts, eitherLine } from '../shared/paper.js'
 import { sizeOf } from '../shared/sheets.js'
 import { PERIODS, SERIES } from '../shared/periodic.js'
 
@@ -94,9 +94,30 @@ export async function paperToDocx(data, scheme = false, size = 'A4') {
     if (p.fill === 'graph') { const w = Math.floor(width / 24); return [new Table({ width: { size: w * 24, type: WidthType.DXA }, columnWidths: Array(24).fill(w), rows: Array.from({ length: Math.max(3, Math.round((n * 400) / w)) }, () => new TableRow({ height: { value: w, rule: HeightRule.EXACT }, children: Array.from({ length: 24 }, () => new TableCell({ width: { size: w, type: WidthType.DXA }, children: [new Paragraph({ children: [] })] })) })) }), para([])] }
     return p.fill === 'box' ? [boxed([[[], n * 400]], width), para([])] : lines(p.lines, width, indent)
   }
-  if (TERM.includes(set.style)) {
-    const line = (v, o) => (v ? [para([run(v, o)], center)] : [])
-    const names = (a, b, size) => [...line(a, { bold: true, size }), ...line(b, { size: 20 })]
+  const line = (v, o) => (v ? [para([run(v, o)], center)] : [])
+  const names = (a, b, size) => [...line(a, { bold: true, size }), ...line(b, { size: 20 })]
+  if (set.style === 'adv') {
+    const more = Boolean(h.reading || h.marks || (h.part && h.time))
+    const middle = { verticalAlign: VerticalAlign.CENTER }
+    const no = (v) => (v ? [v, h.paperNo].filter(Boolean).join(' ') : '')
+    top.push(para([run(`(${words.rights})`, { size: 16 })], center))
+    top.push(table([full], [[cell(names(h.school, h.school2, 30), full, solid)], [cell(names([h.exam, !more && h.grade].filter(Boolean).join(' – '), h.exam2, 24), full, solid, { shading: { type: ShadingType.CLEAR, fill: 'E4E4E4', color: 'auto' } })]], solid), para([], { spacing: { after: 0 } }))
+    // The subject, the code in boxes of its own, then the part or the time. Empty cells keep them apart.
+    const twice = { style: BorderStyle.DOUBLE, size: 8, color: '000000' }
+    const boxes = codeBoxes(h.code)
+    const one = 620
+    const space = 160
+    const side = Math.floor((full - boxes.length * one - space * 2) / 2)
+    top.push(table([side, space, ...boxes.map(() => one), space, side], [[
+      cell(names(no(h.subject), no(h.subject2), 24), side, solid, middle), cell([], space),
+      ...boxes.map((b) => cell([para([run(b, { bold: true, size: 30 })], center)], one, twice, { ...middle, margins: { top: 60, bottom: 60, left: 0, right: 0 } })),
+      cell([], space), h.part ? cell(line(h.part, { bold: true, size: 26, underline: {} }), side, none, middle) : cell(names(h.time, h.time2, 22), side, solid, middle)]]), para([], { spacing: { after: 0 } }))
+    const second = more ? [h.grade, h.part && h.time, h.marks && `${words.marks}: ${h.marks}`].filter(Boolean) : []
+    const last = more && h.reading ? [`${words.reading} : ${h.reading}`] : []
+    const cells = [...second, ...last]
+    const each = Math.floor(full / Math.max(1, cells.length))
+    if (cells.length) top.push(table(cells.map(() => each), [cells.map((x) => (last.includes(x) ? cell(line(x, { bold: true, color: 'FFFFFF' }), each, solid, { ...middle, shading: { type: ShadingType.CLEAR, fill: '000000', color: 'auto' } }) : cell(line(x, { bold: true }), each, solid, middle)))], solid), para([]))
+  } else if (TERM.includes(set.style)) {
     if (set.style === 'board') top.push(para([run(words.rights, { size: 16 })], center))
     top.push(table([full], [[cell(names(h.school, h.school2, 30), full, solid)], [cell([...names(h.exam, h.exam2, 24), ...line(h.grade, { bold: true })], full, solid)]], solid))
     const side = Math.round(full * 0.36)
@@ -271,13 +292,14 @@ export async function paperToDocx(data, scheme = false, size = 'A4') {
   if (key.length) body.push(para([new PageBreak(), run(words.key, { bold: true, size: 30 })]), ...Array.from({ length: Math.ceil(key.length / 5) }, (_, i) => para([run(key.slice(i * 5, i * 5 + 5).join('\t'))], { tabStops: [1, 2, 3, 4].map((n) => ({ type: TabStopType.LEFT, position: n * Math.floor(width / 5) })) })))
 
   const border = { style: BorderStyle.SINGLE, size: 8, space: 14, color: '000000' }
-  const page = { size: { width: pageW, height: pageH }, margin: { top: margin, bottom: margin, left: margin, right: margin }, ...(['exam', 'unit', 'kids', ...TERM].includes(set.style) && { borders: { pageBorderTop: border, pageBorderBottom: border, pageBorderLeft: border, pageBorderRight: border } }) }
+  const page = { ...(set.page > 1 && { pageNumbers: { start: set.page } }), size: { width: pageW, height: pageH }, margin: { top: margin, bottom: margin, left: margin, right: margin }, ...(['exam', 'unit', 'kids', ...TERM].includes(set.style) && { borders: { pageBorderTop: border, pageBorderBottom: border, pageBorderLeft: border, pageBorderRight: border } }) }
   const footers = { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ font: FONT, size: 18, children: ['- ', PageNumber.CURRENT, ' -'] })] })] }) }
+  const headers = set.style === 'adv' && h.code ? { headers: { default: new Header({ children: [new Paragraph({ children: [new TextRun({ text: h.code, font: FONT, size: 18 })] })] }) } } : {}
   const doc = new Document({
     styles: { default: { document: { run: { font: FONT, size: Math.round(set.size * 1.6) } } } },
     sections: set.cols === 2
-      ? [{ properties: { page }, footers, children: top }, { properties: { page, type: SectionType.CONTINUOUS, column: { count: 2, space: gap, separate: true } }, footers, children: body }]
-      : [{ properties: { page }, footers, children: [...top, ...body] }],
+      ? [{ properties: { page }, ...headers, footers, children: top }, { properties: { page, type: SectionType.CONTINUOUS, column: { count: 2, space: gap, separate: true } }, footers, children: body }]
+      : [{ properties: { page }, ...headers, footers, children: [...top, ...body] }],
   })
   return Packer.toBuffer(doc)
 }

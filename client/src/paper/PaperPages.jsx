@@ -1,6 +1,6 @@
 import { createContext, useContext, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DECOR } from './decor.js'
-import { FONTS, WORDS, questionLabel, sectionLabel, wordList, hasParts, lineCount, normalizePaper, optionColumns, partLabel, shuffledAnswers, startNumbers, statementLabel, subLabel } from '../../../shared/paper.js'
+import { FONTS, WORDS, codeBoxes, questionLabel, sectionLabel, wordList, hasParts, lineCount, normalizePaper, optionColumns, partLabel, shuffledAnswers, startNumbers, statementLabel, subLabel } from '../../../shared/paper.js'
 import { parseRich } from '../../../shared/rich.js'
 import { KEYS, PAIR_HEAD, itemLabel, responseLabel } from '../../../shared/paper.js'
 import { gradeLabel, schemePaper, schemeRows } from '../../../shared/paper.js'
@@ -212,8 +212,19 @@ function buildBlocks(paper) {
   const two = (a, b) => <><b>{a || '\u00a0'}</b>{b && <span>{b}</span>}</>
   const numbered = (name) => [name, h.paperNo].filter(Boolean).join(' ')
   const codes = h.code.split(/[\s/,-]+/).filter(Boolean).slice(0, 4)
+  const boxes = codeBoxes(h.code)
   const badge = logo && <img src={logo} alt="" />
+  const right = h.part ? two(h.part) : two(h.time, h.time2)
+  // A second row, for the papers whose heading says more than the subject and the time.
+  const more = Boolean(h.reading || h.marks || (h.part && h.time))
   const fresh = {
+    adv: <div className="p-adv">
+      <small>({w.rights})</small>
+      <div className="p-term-top">{badge}<div>{two(h.school, h.school2)}</div></div>
+      <div className="p-term-exam"><div>{two([h.exam, !more && h.grade].filter(Boolean).join(' – '), h.exam2)}</div></div>
+      <div className="p-adv-row"><div className="p-adv-box">{two(numbered(h.subject), h.subject2 && numbered(h.subject2))}</div>{boxes.length > 0 && <div className="p-code">{boxes.map((c, i) => <b key={i}>{c}</b>)}</div>}<div className={h.part ? 'p-adv-part' : 'p-adv-box'}>{right}</div></div>
+      {more && <div className="p-adv-row small">{h.grade && <b className="p-adv-box">{h.grade}</b>}{h.part && h.time && <b className="p-adv-box">{h.time}</b>}{h.marks && <b className="p-adv-box">{w.marks}: {h.marks}</b>}<i />{h.reading && <div className="p-adv-read">{w.reading}<b>{h.reading}</b></div>}</div>}
+    </div>,
     term: <div className="p-term">
       <div className="p-term-top">{badge}<div>{two(h.school, h.school2)}</div></div>
       <div className="p-term-exam"><div>{two(h.exam, h.exam2)}</div>{h.grade && <b className="p-term-grade">{h.grade}</b>}</div>
@@ -501,16 +512,16 @@ export default function PaperPages({ data, onPick, active, first, decorEdit, pag
       <PageEdit.Provider value={pageEdit || null}>{(first ? pages.slice(0, 1) : pages).map((p, i) => (
         <article className="a4" key={i} aria-label={`${i + 1} / ${pages.length}`}>
           {set.watermark && <div className="p-water" aria-hidden="true">{set.watermark}</div>}
-          {set.style === 'board' ? i > 0 && <div className="p-running ruled"><span>{gradeLabel(paper.header.grade, set.lang)}</span><b>{String(i + 1).padStart(2, '0')}</b><span>{[paper.header.subject, paper.header.paperNo].filter(Boolean).join(' – ')}</span></div>
-            : <div className="p-running"><b>{set.style !== 'model' && paper.header.code}</b><span>{set.style !== 'model' && (i > 0 || !['exam', 'unit', 'none', 'term'].includes(set.style)) && `- ${i + 1} -`}</span><span>{set.style === 'model' && w.page.replace('{0}', i + 1).replace('{1}', pages.length)}</span></div>}
+          {set.style === 'board' ? i > 0 && <div className="p-running ruled"><span>{gradeLabel(paper.header.grade, set.lang)}</span><b>{String(i + set.page).padStart(2, '0')}</b><span>{[paper.header.subject, paper.header.paperNo].filter(Boolean).join(' – ')}</span></div>
+            : <div className="p-running"><b>{set.style !== 'model' && paper.header.code}</b><span>{set.style !== 'model' && (i > 0 || !['exam', 'unit', 'none', 'term'].includes(set.style)) && `- ${i + set.page} -`}</span><span>{set.style === 'model' && w.page.replace('{0}', i + set.page).replace('{1}', pages.length + set.page - 1)}</span></div>}
           {column && p.cols.some((c) => c.some((b) => column.has(b.section))) && <div className="p-nowrite" style={{ right: set.pad - 17 }}>{set.lang === 'en' ? 'Do not write in this column.' : 'මේ තීරුවේ කිසිවක් නොලියන්න.'}</div>}
           <div className={'p-frame' + (set.noWrite && !(set.cover && !i) ? ' narrow' : '')} style={{ left: set.pad - 18, right: set.pad - 18 }}>
             {p.full.map(draw)}
             <div className="p-cols">{p.cols.map((c, k) => <div key={k}>{c.map(draw)}</div>)}</div>
           </div>
-          {['term', 'model'].includes(set.style) && <div className="p-foot">{set.style === 'term' ? paper.header.school : [paper.header.exam, paper.header.by].filter(Boolean).join(' – ')}</div>}
-          {['exam', 'term'].includes(set.style) && !scheme && i < pages.length - 1 && <div className="p-next">{w.next}</div>}
-          {paper.decor.filter((d) => d.every || Math.min(d.page, pages.length - 1) === i).map((d) => <Decor key={d.id} d={d} pad={set.pad} assets={paper.assets} edit={decorEdit} say={(text) => fillHead(text, paper, { page: i + 1, pages: pages.length, names: decorEdit?.names })} />)}
+          {['adv', 'term', 'model'].includes(set.style) && <div className="p-foot">{set.style !== 'model' ? paper.header.school : [paper.header.exam, paper.header.by].filter(Boolean).join(' – ')}</div>}
+          {['adv', 'exam', 'term'].includes(set.style) && !scheme && i < pages.length - 1 && <div className="p-next">{set.style === 'adv' ? w.nextNo.replace('{0}', i + set.page + 1) : w.next}</div>}
+          {paper.decor.filter((d) => d.every || Math.min(d.page, pages.length - 1) === i).map((d) => <Decor key={d.id} d={d} pad={set.pad} assets={paper.assets} edit={decorEdit} say={(text) => fillHead(text, paper, { page: i + set.page, pages: pages.length + set.page - 1, names: decorEdit?.names })} />)}
           {free && <span className="p-brand">RawDesign</span>}
         </article>
       ))}</PageEdit.Provider>

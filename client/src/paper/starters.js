@@ -1,3 +1,4 @@
+import { essay, figuresOf, structured } from './physics.js'
 import { SECTION_TYPES, emptied, newPaper, newPart, newSection, uid } from '../../../shared/paper.js'
 
 // Ready-made layouts. The few questions in them are only examples to type over.
@@ -201,8 +202,20 @@ STARTERS.push(
   ]); return { ...p, scheme: { questions: true, notes: t('නිවැරදි පිළිතුරුවලට පමණක් ලකුණු දෙන්න.\nසිසුවා පිළිතුරු දෙකක් ලකුණු කර ඇත්නම් ලකුණු නොදෙන්න.', 'Give marks for correct answers only.\nGive no marks when two answers are marked.') } } } },
 )
 
-export const GROUPS = { t: 'වාර විභාග / Model', p: '1 – 5 ශ්‍රේණි', m: '6 – 9 ශ්‍රේණි', o: 'O/L', a: 'A/L', x: 'වෙනත්' }
-export const GRADES = { t: [6, 7, 8, 9, 10, 11, 12, 13], p: [1, 2, 3, 4, 5], m: [6, 7, 8, 9], o: [10, 11], a: [12, 13], x: [] }
+// ---- A/L Physics: a frame round every page, the code in boxes, parts A and B together or each on its own ----
+const physics = (l, settings, header, notes, sections) => { const t = T(l); return { ...make({ lang: l, style: 'adv', numbers: 'two', ...settings }, term(l, ['පළමු වාර පරීක්ෂණය – 2027', 'First Term Test – 2027', 'පැය තුනයි', 'Three hours'], { paperNo: 'II', code: t('AL/2027/01-S-II', 'AL/2027/01-E-II'), ...header }), notes, sections), assets: figuresOf(sections) } }
+const onPaper = (l) => S('structured', T(l)(...PART_A) + ' $(g = 10 m s^{-2})$', [spring(l), pendulum(l), ...structured(T(l))])
+const FOUR = ['ප්‍රශ්න **හතරකට** පමණක් පිළිතුරු සපයන්න. $(g = 10 m s^{-2})$', 'Answer **four** questions only. $(g = 10 m s^{-2})$']
+const reading = (l) => T(l)('විනාඩි 10', '10 minutes')
+STARTERS.push(
+  { key: 'phy2', group: 'y', full: EIGHT, name: 'Physics II – සම්පූර්ණ පත්‍රය (A + B)', note: 'Cover පිටුව, ලකුණු වගුව, ලියන ඉඩ, රචනා 05 – 10', make: (l) => physics(l, { cover: true, name: true, noWrite: true }, { reading: reading(l) }, cover(l), [onPaper(l), S('essay', T(l)(...PART_B) + ' $(g = 10 m s^{-2})$', essay(T(l)), { newPage: true })]) },
+  { key: 'phy2a', group: 'y', full: [4], name: 'Physics II A – ව්‍යුහගත රචනා', note: 'ප්‍රශ්න 01 – 04, තිත් ඉරි, අක්ෂ, “නොලියන්න” තීරුව', make: (l) => physics(l, { cover: true, name: true, noWrite: true }, { reading: reading(l), code: T(l)('AL/2027/01-S-II (A)', 'AL/2027/01-E-II (A)'), part: T(l)('A කොටස – ව්‍යුහගත', 'Part A – Structured') }, cover(l).slice(1, 2), [onPaper(l)]) },
+  { key: 'phy2b', group: 'y', full: [{ n: 8, or: [5, 7] }], name: 'Physics II B – රචනා', note: 'ප්‍රශ්න 05 – 10, පිටු අංක 9 සිට, (a)(i) කොටස්, රූප', make: (l) => physics(l, { start: 5, page: 9 }, { time: '', time2: '', code: T(l)('AL/2027/01-S-II (B)', 'AL/2027/01-E-II (B)'), part: T(l)('B කොටස – රචනා', 'Part B – Essay') }, [], [S('essay', T(l)(...FOUR), essay(T(l)))]) },
+  { key: 'phy1', group: 'y', full: [50], name: 'Physics I – බහුවරණ', note: 'ප්‍රශ්න 50, පිළිතුරු 5, එකම රාමුව', make: (l) => physics(l, { numbers: '' }, { paperNo: 'I', time: T(l)('පැය දෙකයි', 'Two hours'), time2: T(l)('Two hours', 'පැය දෙකයි'), code: T(l)('AL/2027/01-S-I', 'AL/2027/01-E-I') }, rules(l), [S('mcq', T(l)('නිවැරදි හෝ ඉතාමත් ගැළපෙන පිළිතුර තෝරන්න.', 'Choose the correct or most appropriate answer.'), ten(l))]) },
+)
+
+export const GROUPS = { y: 'A/L Physics', t: 'වාර විභාග / Model', p: '1 – 5 ශ්‍රේණි', m: '6 – 9 ශ්‍රේණි', o: 'O/L', a: 'A/L', x: 'වෙනත්' }
+export const GRADES = { y: [12, 13], t: [6, 7, 8, 9, 10, 11, 12, 13], p: [1, 2, 3, 4, 5], m: [6, 7, 8, 9], o: [10, 11], a: [12, 13], x: [] }
 const MIDDLE = [['සිංහල', 'Sinhala'], ['ඉංග්‍රීසි', 'English'], ['ගණිතය', 'Mathematics'], ['විද්‍යාව', 'Science'], ['ඉතිහාසය', 'History'], ['බුද්ධ ධර්මය', 'Buddhism'], ['කතෝලික ධර්මය', 'Catholicism'], ['ක්‍රිස්තියානි ධර්මය', 'Christianity'], ['සෛව නෙරි', 'Saivism'], ['ඉස්ලාම්', 'Islam'], ['දෙමළ', 'Tamil'], ['භූගෝල විද්‍යාව', 'Geography'], ['පුරවැසි අධ්‍යාපනය', 'Civic Education'], ['සෞඛ්‍යය හා ශාරීරික අධ්‍යාපනය', 'Health & Physical Education'], ['තොරතුරු හා සන්නිවේදන තාක්ෂණය', 'ICT'], ['චිත්‍ර', 'Art'], ['සංගීතය', 'Music'], ['නර්තනය', 'Dancing'], ['නාට්‍ය හා රංග කලාව', 'Drama & Theatre']]
 export const SUBJECTS = {
   p: [['සිංහල', 'Sinhala'], ['ගණිතය', 'Mathematics'], ['පරිසරය', 'Environment'], ['ඉංග්‍රීසි', 'English'], ['දෙමළ', 'Tamil'], ['බුද්ධ ධර්මය', 'Buddhism'], ['කතෝලික ධර්මය', 'Catholicism'], ['ක්‍රිස්තියානි ධර්මය', 'Christianity'], ['සෛව නෙරි', 'Saivism'], ['ඉස්ලාම්', 'Islam'], ['සෞන්දර්යය', 'Aesthetics']],
@@ -211,12 +224,13 @@ export const SUBJECTS = {
   a: [['සංයුක්ත ගණිතය', 'Combined Mathematics'], ['භෞතික විද්‍යාව', 'Physics'], ['රසායන විද්‍යාව', 'Chemistry'], ['ජීව විද්‍යාව', 'Biology'], ['කෘෂි විද්‍යාව', 'Agricultural Science'], ['තොරතුරු හා සන්නිවේදන තාක්ෂණය', 'ICT'], ['ව්‍යාපාර අධ්‍යයනය', 'Business Studies'], ['ගිණුම්කරණය', 'Accounting'], ['ආර්ථික විද්‍යාව', 'Economics'], ['ව්‍යාපාර සංඛ්‍යානය', 'Business Statistics'], ['සිංහල', 'Sinhala'], ['ඉංග්‍රීසි', 'English'], ['ඉතිහාසය', 'History'], ['භූගෝල විද්‍යාව', 'Geography'], ['දේශපාලන විද්‍යාව', 'Political Science'], ['තර්ක ශාස්ත්‍රය හා විද්‍යාත්මක ක්‍රමය', 'Logic & Scientific Method'], ['සන්නිවේදනය හා මාධ්‍ය අධ්‍යයනය', 'Communication & Media Studies'], ['බෞද්ධ ශිෂ්ටාචාරය', 'Buddhist Civilization'], ['බුද්ධ ධර්මය', 'Buddhism'], ['චිත්‍ර', 'Art'], ['සංගීතය', 'Music'], ['නර්තනය', 'Dancing'], ['නාට්‍ය හා රංග කලාව', 'Drama & Theatre'], ['ගෘහ ආර්ථික විද්‍යාව', 'Home Economics'], ['ඉංජිනේරු තාක්ෂණවේදය', 'Engineering Technology'], ['ජෛව පද්ධති තාක්ෂණවේදය', 'Bio-systems Technology'], ['තාක්ෂණවේදය සඳහා විද්‍යාව', 'Science for Technology'], ['සාමාන්‍ය පොදු පරීක්ෂණය', 'Common General Test'], ['සාමාන්‍ය ඉංග්‍රීසි', 'General English']],
   x: MIDDLE,
 }
+SUBJECTS.y = SUBJECTS.a
 SUBJECTS.t = [...SUBJECTS.a, ...SUBJECTS.o].filter(([, en], i, all) => all.findIndex((x) => x[1] === en) === i)
 
 export function fromStarter(starter, lang, { grade, subject } = {}) {
   let paper = starter.make(lang)
   const l = paper.settings.lang
-  if (subject && subject[l === 'en' ? 1 : 0] !== paper.header.subject) paper = { ...emptied(paper, starter.full), header: { ...paper.header, topic: '', code: starter.group === 't' ? '' : paper.header.code, subject: subject[l === 'en' ? 1 : 0], subject2: paper.header.subject2 && subject[l === 'en' ? 0 : 1] } }
+  if (subject && subject[l === 'en' ? 1 : 0] !== paper.header.subject) paper = { ...emptied(paper, starter.full), assets: {}, header: { ...paper.header, topic: '', code: ['t', 'y'].includes(starter.group) ? '' : paper.header.code, subject: subject[l === 'en' ? 1 : 0], subject2: paper.header.subject2 && subject[l === 'en' ? 0 : 1] } }
   if (grade) paper = { ...paper, header: { ...paper.header, grade: l === 'en' ? `Grade ${grade}` : `${grade} ශ්‍රේණිය` } }
   return paper
 }

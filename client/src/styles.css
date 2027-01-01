@@ -224,7 +224,7 @@ footer { margin-top: auto; background: #08211d; color: #c3d8d1; }
 .compare th, .compare td { padding: 9px 12px; border-bottom: 1px solid #dfe8e5; text-align: center; }
 .compare td:first-child { text-align: left; }
 .password-form { display: grid; gap: 10px; max-width: 320px; margin-top: 12px; }
-.subscribe a.button { display: inline-block; text-align: center; text-decoration: none; padding: 9px 14px; border-radius: 8px; background: #d3a84c; color: #2b1d00; font-weight: 700; }
+.subscribe a.button, .info a.button { display: inline-block; text-align: center; text-decoration: none; padding: 9px 14px; border-radius: 8px; background: #d3a84c; color: #2b1d00; font-weight: 700; }
 
 /* Deep peacock ground for the first thing people see */
 .hero, .auth-page { background: var(--royal); color: #fff; }
@@ -234,6 +234,6 @@ footer { margin-top: auto; background: #08211d; color: #c3d8d1; }
 .controls .dot { background: none; }
 .controls .dot::before { border-color: #ffffffb3; }
 .controls .dot[aria-current=true]::before { background: var(--pop); border-color: var(--pop); }
-button.gold, .subscribe a.button { background: linear-gradient(100deg, #e3c072, #cfa145); border-color: #cfa145; color: #0d2b27; }
+button.gold, .subscribe a.button, .info a.button { background: linear-gradient(100deg, #e3c072, #cfa145); border-color: #cfa145; color: #0d2b27; }
 main a:not(.button) { color: var(--brand); }
 .paper-art .sec { margin-bottom: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
