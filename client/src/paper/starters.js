@@ -1,4 +1,7 @@
-import { essay, figuresOf, structured } from './physics.js'
+import { chemA, chemB, chemC, chemMcq, chemMulti, chemPair } from './chemistry.js'
+import { appliedA, appliedB, pureA, pureB } from './maths.js'
+import { essay, structured } from './physics.js'
+import { figuresOf } from './sample.js'
 import { SECTION_TYPES, emptied, newPaper, newPart, newSection, uid } from '../../../shared/paper.js'
 
 // Ready-made layouts. The few questions in them are only examples to type over.
@@ -214,8 +217,38 @@ STARTERS.push(
   { key: 'phy1', group: 'y', full: [50], name: 'Physics I – බහුවරණ', note: 'ප්‍රශ්න 50, පිළිතුරු 5, එකම රාමුව', make: (l) => physics(l, { numbers: '' }, { paperNo: 'I', time: T(l)('පැය දෙකයි', 'Two hours'), time2: T(l)('Two hours', 'පැය දෙකයි'), code: T(l)('AL/2027/01-S-I', 'AL/2027/01-E-I') }, rules(l), [S('mcq', T(l)('නිවැරදි හෝ ඉතාමත් ගැළපෙන පිළිතුර තෝරන්න.', 'Choose the correct or most appropriate answer.'), ten(l))]) },
 )
 
-export const GROUPS = { y: 'A/L Physics', t: 'වාර විභාග / Model', p: '1 – 5 ශ්‍රේණි', m: '6 – 9 ශ්‍රේණි', o: 'O/L', a: 'A/L', x: 'වෙනත්' }
-export const GRADES = { y: [12, 13], t: [6, 7, 8, 9, 10, 11, 12, 13], p: [1, 2, 3, 4, 5], m: [6, 7, 8, 9], o: [10, 11], a: [12, 13], x: [] }
+// ---- A/L Chemistry: parts A, B and C, and a first paper with the three kinds of multiple choice questions ----
+const chem = (l, settings, header, notes, sections) => physics(l, settings, { ...heads(l, { subject: 'රසායන විද්‍යාව' }, { subject: 'Chemistry' }), code: T(l)('AL/2027/02-S-II', 'AL/2027/02-E-II'), ...header }, notes, sections)
+const CONSTANTS = '$R = 8.314$ $\\ce{J K^{-1} mol^{-1}}$, $N_{A} = 6.022 × 10^{23}$ $\\ce{mol^{-1}}$'
+const chemRules = (l) => T(l)(['මෙම ප්‍රශ්න පත්‍රය **A**, **B** සහ **C** යන කොටස් තුනකින් සමන්විත වේ.', '**A කොටස:** **සියලුම** ප්‍රශ්නවලට මෙම පත්‍රයේම පිළිතුරු සපයන්න. එක් ප්‍රශ්නයකට ලකුණු 100 බැගිනි.', '**B සහ C කොටස්:** එක් එක් කොටසින් ප්‍රශ්න **දෙක** බැගින් තෝරාගෙන ප්‍රශ්න **හතරකට** පිළිතුරු සපයන්න. එක් ප්‍රශ්නයකට ලකුණු 150 බැගිනි.', 'කාලය අවසන් වූ පසු A කොටස උඩින් තබා කොටස් තුනම එකට අමුණා භාර දෙන්න.', 'ගණක යන්ත්‍ර භාවිතයට ඉඩ දෙනු නොලැබේ.', CONSTANTS], ['This paper has three parts, **A**, **B** and **C**.', '**Part A:** answer **all** the questions on this paper itself. Each question carries 100 marks.', '**Parts B and C:** answer **four** questions, choosing **two** from each part. Each question carries 150 marks.', 'At the end, tie the three parts together with Part A on top and hand them over.', '**Calculators are not allowed.**', CONSTANTS])
+const TWO = (l, a) => T(l)(`${a} කොටස – රචනා. ප්‍රශ්න **දෙකකට** පමණක් පිළිතුරු සපයන්න.`, `Part ${a} – Essay. Answer **two** questions only.`)
+const chemEssays = (l, more) => [S('essay', TWO(l, 'B'), chemB(T(l)), more), S('essay', TWO(l, 'C'), chemC(T(l)))]
+STARTERS.push(
+  { key: 'che2', group: 'c', full: [4, 3, 3], name: 'Chemistry II – සම්පූර්ණ පත්‍රය (A + B + C)', note: 'Cover පිටුව, ව්‍යුහගත 01 – 04, රචනා 05 – 10', make: (l) => chem(l, { cover: true, name: true, noWrite: true }, { reading: reading(l) }, chemRules(l), [S('structured', T(l)(...PART_A), chemA(T(l))), ...chemEssays(l, { newPage: true })]) },
+  { key: 'che2a', group: 'c', full: [4], name: 'Chemistry II A – ව්‍යුහගත රචනා', note: 'ප්‍රශ්න 01 – 04, තිත් ඉරි, ව්‍යුහ අඳින ඉඩ', make: (l) => chem(l, { cover: true, name: true, noWrite: true }, { reading: reading(l), code: T(l)('AL/2027/02-S-II (A)', 'AL/2027/02-E-II (A)'), part: T(l)('A කොටස – ව්‍යුහගත', 'Part A – Structured') }, [chemRules(l)[1], ...chemRules(l).slice(4)], [S('structured', T(l)(...PART_A), chemA(T(l)))]) },
+  { key: 'che2b', group: 'c', full: [3, 3], name: 'Chemistry II B + C – රචනා', note: 'ප්‍රශ්න 05 – 10, කොටසකින් දෙක බැගින්, සමීකරණ', make: (l) => chem(l, { start: 5, page: 9 }, { time: '', time2: '', code: T(l)('AL/2027/02-S-II (B)', 'AL/2027/02-E-II (B)'), part: T(l)('B සහ C කොටස් – රචනා', 'Parts B and C – Essay') }, [], chemEssays(l)) },
+  { key: 'che1', group: 'c', full: [30, 10, 10, 0], name: 'Chemistry I – බහුවරණ', note: 'ප්‍රශ්න 50, (a) – (d) සහ ප්‍රකාශ දෙකේ ප්‍රශ්න, ආවර්තිතා වගුව', make: (l) => chem(l, { numbers: '' }, { paperNo: 'I', time: T(l)('පැය දෙකයි', 'Two hours'), time2: T(l)('Two hours', 'පැය දෙකයි'), code: T(l)('AL/2027/02-S-I', 'AL/2027/02-E-I') }, [...rules(l).slice(0, 2), T(l)('**ගණක යන්ත්‍ර භාවිතයට ඉඩ දෙනු නොලැබේ.**', '**Calculators are not allowed.**'), CONSTANTS], [
+    S('mcq', T(l)('නිවැරදි හෝ ඉතාමත් ගැළපෙන පිළිතුර තෝරන්න.', 'Choose the correct or most appropriate answer.'), chemMcq(T(l))), S('multi', SECTION_TYPES.multi[l], chemMulti(T(l))), S('pair', SECTION_TYPES.pair[l], chemPair(T(l))), S('free', T(l)('ආවර්තිතා වගුව', 'The Periodic Table'), [], { newPage: true, periodic: true })]) },
+)
+
+// ---- A/L Combined Mathematics: both papers have 10 short questions in part A and 7 long ones in part B ----
+const maths = (l, no, settings, header, notes, sections) => physics(l, settings, { ...heads(l, { subject: 'සංයුක්ත ගණිතය' }, { subject: 'Combined Mathematics' }), paperNo: no, code: T(l)('AL/2027/10-S-' + no, 'AL/2027/10-E-' + no), ...header }, notes, sections)
+const GRAVITY = ['මෙම පත්‍රයේ $g$ මගින් ගුරුත්වජ ත්වරණය දැක්වේ.', 'In this paper $g$ denotes the acceleration due to gravity.']
+const mathRules = (l, no) => [...T(l)(['මෙම ප්‍රශ්න පත්‍රය **A** (ප්‍රශ්න 1 – 10) සහ **B** (ප්‍රශ්න 11 – 17) යන කොටස් දෙකකින් සමන්විත වේ.', '**A කොටස:** **සියලුම** ප්‍රශ්නවලට මෙම පත්‍රයේම පිළිතුරු සපයන්න. එක් ප්‍රශ්නයකට ලකුණු 25 බැගිනි. වැඩිපුර ඉඩ අවශ්‍ය නම් අමතර කඩදාසි භාවිත කරන්න.', '**B කොටස:** ප්‍රශ්න **පහකට** පමණක් පිළිතුරු සපයන්න. එක් ප්‍රශ්නයකට ලකුණු 150 බැගිනි.', 'කාලය අවසන් වූ පසු A කොටස උඩින් තබා කොටස් දෙකම එකට අමුණා භාර දෙන්න.'], ['This paper has two parts, **A** (questions 1 – 10) and **B** (questions 11 – 17).', '**Part A:** answer **all** the questions on this paper itself. Each question carries 25 marks. Use extra sheets if you need more room.', '**Part B:** answer **five** questions only. Each question carries 150 marks.', 'At the end, tie the two parts together with Part A on top and hand them over.']), ...(no === 'II' ? [T(l)(...GRAVITY)] : [])]
+const SHORT = ['A කොටස', 'Part A']
+const FIVE = ['B කොටස – ප්‍රශ්න **පහකට** පමණක් පිළිතුරු සපයන්න.', 'Part B – Answer **five** questions only.']
+const mathsFull = (l, no, a, b) => maths(l, no, { cover: true, name: true, noWrite: true }, { reading: reading(l) }, mathRules(l, no), [S('short', T(l)(...SHORT), a(T(l))), S('essay', T(l)(...FIVE), b(T(l)), { newPage: true })])
+STARTERS.push(
+  { key: 'mat1', group: 'g', full: [10, 7], name: 'Combined Maths I – සම්පූර්ණ පත්‍රය', note: 'ශුද්ධ ගණිතය: A කොටස 10, B කොටස 7, ලියන ඉඩ', make: (l) => mathsFull(l, 'I', pureA, pureB) },
+  { key: 'mat2', group: 'g', full: [10, 7], name: 'Combined Maths II – සම්පූර්ණ පත්‍රය', note: 'ව්‍යවහාරික ගණිතය: යාන්ත්‍ර විද්‍යාව, සම්භාවිතාව, සංඛ්‍යානය', make: (l) => mathsFull(l, 'II', appliedA, appliedB) },
+  { key: 'mata', group: 'g', full: [10], name: 'Combined Maths – A කොටස', note: 'කෙටි ප්‍රශ්න 10ක්, පත්‍රයේම ලියන ඉඩ. සතියේ test එකකට හොඳයි', make: (l) => maths(l, 'I', { name: true, noWrite: true }, { code: T(l)('AL/2027/10-S-I (A)', 'AL/2027/10-E-I (A)'), part: T(l)('A කොටස', 'Part A'), time: T(l)('පැය එකයි', 'One hour'), time2: T(l)('One hour', 'පැය එකයි') }, mathRules(l).slice(1, 2), [S('short', '', pureA(T(l)))]) },
+  { key: 'matb', group: 'g', full: [7], name: 'Combined Maths – B කොටස', note: 'ප්‍රශ්න 11 – 17, (a)(i) කොටස්, සූත්‍ර', make: (l) => maths(l, 'I', { start: 11, page: 9 }, { time: '', time2: '', code: T(l)('AL/2027/10-S-I (B)', 'AL/2027/10-E-I (B)'), part: T(l)('B කොටස', 'Part B') }, [], [S('essay', T(l)('ප්‍රශ්න **පහකට** පමණක් පිළිතුරු සපයන්න.', 'Answer **five** questions only.'), pureB(T(l)))]) },
+)
+
+// The groups that share the framed A/L heading.
+export const FRAMED = ['y', 'c', 'g']
+export const GROUPS = { y: 'A/L Physics', c: 'A/L Chemistry', g: 'Combined Maths', t: 'වාර විභාග / Model', p: '1 – 5 ශ්‍රේණි', m: '6 – 9 ශ්‍රේණි', o: 'O/L', a: 'A/L', x: 'වෙනත්' }
+export const GRADES = { y: [12, 13], c: [12, 13], g: [12, 13], t: [6, 7, 8, 9, 10, 11, 12, 13], p: [1, 2, 3, 4, 5], m: [6, 7, 8, 9], o: [10, 11], a: [12, 13], x: [] }
 const MIDDLE = [['සිංහල', 'Sinhala'], ['ඉංග්‍රීසි', 'English'], ['ගණිතය', 'Mathematics'], ['විද්‍යාව', 'Science'], ['ඉතිහාසය', 'History'], ['බුද්ධ ධර්මය', 'Buddhism'], ['කතෝලික ධර්මය', 'Catholicism'], ['ක්‍රිස්තියානි ධර්මය', 'Christianity'], ['සෛව නෙරි', 'Saivism'], ['ඉස්ලාම්', 'Islam'], ['දෙමළ', 'Tamil'], ['භූගෝල විද්‍යාව', 'Geography'], ['පුරවැසි අධ්‍යාපනය', 'Civic Education'], ['සෞඛ්‍යය හා ශාරීරික අධ්‍යාපනය', 'Health & Physical Education'], ['තොරතුරු හා සන්නිවේදන තාක්ෂණය', 'ICT'], ['චිත්‍ර', 'Art'], ['සංගීතය', 'Music'], ['නර්තනය', 'Dancing'], ['නාට්‍ය හා රංග කලාව', 'Drama & Theatre']]
 export const SUBJECTS = {
   p: [['සිංහල', 'Sinhala'], ['ගණිතය', 'Mathematics'], ['පරිසරය', 'Environment'], ['ඉංග්‍රීසි', 'English'], ['දෙමළ', 'Tamil'], ['බුද්ධ ධර්මය', 'Buddhism'], ['කතෝලික ධර්මය', 'Catholicism'], ['ක්‍රිස්තියානි ධර්මය', 'Christianity'], ['සෛව නෙරි', 'Saivism'], ['ඉස්ලාම්', 'Islam'], ['සෞන්දර්යය', 'Aesthetics']],
@@ -224,13 +257,13 @@ export const SUBJECTS = {
   a: [['සංයුක්ත ගණිතය', 'Combined Mathematics'], ['භෞතික විද්‍යාව', 'Physics'], ['රසායන විද්‍යාව', 'Chemistry'], ['ජීව විද්‍යාව', 'Biology'], ['කෘෂි විද්‍යාව', 'Agricultural Science'], ['තොරතුරු හා සන්නිවේදන තාක්ෂණය', 'ICT'], ['ව්‍යාපාර අධ්‍යයනය', 'Business Studies'], ['ගිණුම්කරණය', 'Accounting'], ['ආර්ථික විද්‍යාව', 'Economics'], ['ව්‍යාපාර සංඛ්‍යානය', 'Business Statistics'], ['සිංහල', 'Sinhala'], ['ඉංග්‍රීසි', 'English'], ['ඉතිහාසය', 'History'], ['භූගෝල විද්‍යාව', 'Geography'], ['දේශපාලන විද්‍යාව', 'Political Science'], ['තර්ක ශාස්ත්‍රය හා විද්‍යාත්මක ක්‍රමය', 'Logic & Scientific Method'], ['සන්නිවේදනය හා මාධ්‍ය අධ්‍යයනය', 'Communication & Media Studies'], ['බෞද්ධ ශිෂ්ටාචාරය', 'Buddhist Civilization'], ['බුද්ධ ධර්මය', 'Buddhism'], ['චිත්‍ර', 'Art'], ['සංගීතය', 'Music'], ['නර්තනය', 'Dancing'], ['නාට්‍ය හා රංග කලාව', 'Drama & Theatre'], ['ගෘහ ආර්ථික විද්‍යාව', 'Home Economics'], ['ඉංජිනේරු තාක්ෂණවේදය', 'Engineering Technology'], ['ජෛව පද්ධති තාක්ෂණවේදය', 'Bio-systems Technology'], ['තාක්ෂණවේදය සඳහා විද්‍යාව', 'Science for Technology'], ['සාමාන්‍ය පොදු පරීක්ෂණය', 'Common General Test'], ['සාමාන්‍ය ඉංග්‍රීසි', 'General English']],
   x: MIDDLE,
 }
-SUBJECTS.y = SUBJECTS.a
+SUBJECTS.y = SUBJECTS.c = SUBJECTS.g = SUBJECTS.a
 SUBJECTS.t = [...SUBJECTS.a, ...SUBJECTS.o].filter(([, en], i, all) => all.findIndex((x) => x[1] === en) === i)
 
 export function fromStarter(starter, lang, { grade, subject } = {}) {
   let paper = starter.make(lang)
   const l = paper.settings.lang
-  if (subject && subject[l === 'en' ? 1 : 0] !== paper.header.subject) paper = { ...emptied(paper, starter.full), assets: {}, header: { ...paper.header, topic: '', code: ['t', 'y'].includes(starter.group) ? '' : paper.header.code, subject: subject[l === 'en' ? 1 : 0], subject2: paper.header.subject2 && subject[l === 'en' ? 0 : 1] } }
+  if (subject && subject[l === 'en' ? 1 : 0] !== paper.header.subject) paper = { ...emptied(paper, starter.full), assets: {}, header: { ...paper.header, topic: '', code: ['t', ...FRAMED].includes(starter.group) ? '' : paper.header.code, subject: subject[l === 'en' ? 1 : 0], subject2: paper.header.subject2 && subject[l === 'en' ? 0 : 1] } }
   if (grade) paper = { ...paper, header: { ...paper.header, grade: l === 'en' ? `Grade ${grade}` : `${grade} ශ්‍රේණිය` } }
   return paper
 }

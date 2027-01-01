@@ -57,6 +57,7 @@
 .p-part .grow { flex: 1; min-width: 0; }
 .p-match { display: grid; grid-template-columns: 5fr 1fr 1fr 4fr; padding: 8px 0; }
 .p-key h2 { text-align: center; font-family: inherit; } .p-key > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 20px; }
+.m-f { padding-right: .14em; }
 .m-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.25; margin: 1px 3px; }
 .m-frac > span { padding: 1px 3px; } .m-frac > span + span { border-top: 1.2px solid currentColor; }
 .m-root { display: inline-flex; align-items: stretch; vertical-align: middle; } .m-root svg { width: .7em; fill: none; stroke: currentColor; stroke-width: 1.1; overflow: visible; } .m-root path { vector-effect: non-scaling-stroke; } .m-root > span { border-top: 1.2px solid currentColor; padding: 1px 3px 0; }

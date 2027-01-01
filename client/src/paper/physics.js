@@ -1,12 +1,6 @@
-import { uid } from '../../../shared/paper.js'
-import { FIGURES } from './figures.js'
+import { ask, figure, point } from './sample.js'
 
 // Our own sample questions for the A/L Physics layouts, with their answers. To be typed over.
-const point = (text, ans, marks, more) => ({ id: uid(), text, ans, marks, lines: 0, subs: [], ...more })
-const ask = (text, marks, parts, more) => ({ id: uid(), text, marks, parts, ...more })
-const figure = (asset, w = 38) => ({ image: { asset, w } })
-export const figuresOf = (sections) => Object.fromEntries(sections.flatMap((s) => s.questions).filter((q) => q.image).map((q) => [q.image.asset, { ...FIGURES[q.image.asset] }]))
-
 // Part A: answered on the paper itself. The lines are the room a student gets.
 export const structured = (t) => [
   ask(t('උත්තල කාචයක නාභීය දුර සෙවීම සඳහා රූපයේ දැක්වෙන ඇටවුම භාවිත කරයි. O ප්‍රදීප්ත වස්තුව ද, L කාචය ද, S තිරය ද වේ.', 'The arrangement in the figure is used to find the focal length of a convex lens. O is an illuminated object, L is the lens and S is a screen.'), '20', [

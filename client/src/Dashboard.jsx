@@ -9,7 +9,7 @@ import AiPaper from './paper/AiPaper.jsx'
 import { textFrom } from './pasteText.js'
 import Tutorial from './Tutorial.jsx'
 import { readPaper } from '../../shared/reader.js'
-import { GRADES, GROUPS, STARTERS, SUBJECTS, fromStarter } from './paper/starters.js'
+import { FRAMED, GRADES, GROUPS, STARTERS, SUBJECTS, fromStarter } from './paper/starters.js'
 import AiImage from './AiImage.jsx'
 import ProjectsPanel from './Projects.jsx'
 import MyTemplates from './MyTemplates.jsx'
@@ -82,8 +82,8 @@ function Starters({ createPaper, lang, user, go }) {
   const show = (g) => { setGroup(g); setGrade(''); setSubject(''); sessionStorage.setItem('papers', g) }
   return (
     <>
-      <div className="row wrap filters groups">{Object.entries(GROUPS).map(([k, n]) => <button key={k} aria-pressed={group === k} onClick={() => show(k)}>{tr(n)}{k === 'y' && <span className="new-tag">{tr('අලුත්')}</span>}</button>)}</div>
-      {group === 'y' && <p className="note">{tr('A/L II පත්‍රයේ විලාසයෙන්. වෙන විෂයකටත් ගන්න පුළුවන්: පහළින් විෂය තෝරන්න.')}</p>}
+      <div className="row wrap filters groups">{Object.entries(GROUPS).map(([k, n]) => <button key={k} aria-pressed={group === k} onClick={() => show(k)}>{tr(n)}{['c', 'g'].includes(k) && <span className="new-tag">{tr('අලුත්')}</span>}</button>)}</div>
+      {FRAMED.includes(group) && <p className="note">{tr('A/L II පත්‍රයේ විලාසයෙන්. වෙන විෂයකටත් ගන්න පුළුවන්: පහළින් විෂය තෝරන්න.')}</p>}
       {group === 't' && <p className="note">{tr('පාසල් වාර විභාග වල විලාසයෙන්. Template එකක් ඔබන්න, ආයතනයේ නම දාන්න, ප්‍රශ්න paste කරන්න.')}</p>}
       <div className="row wrap choose">
         <label>{tr('Medium එක')}<select value={medium} onChange={(e) => setMedium(e.target.value)}><option value="si">සිංහල</option><option value="en">English</option></select></label>

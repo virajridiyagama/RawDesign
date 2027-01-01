@@ -13,6 +13,7 @@
 - Papers: ඕන තරම් පිටු (අලුත් / හිස් පිටු), header විලාස 13, රාමු, අකුරු වර්ග, logo, ඇදලා තියන icons / stickers / පින්තූර
 - Design templates 136ක් (`client/src/studio/gallery.js` සහ `model.js`): මාතෘකාවෙන් හොයන්න, පාට කට්ටල 20කින් තෝරන්න; ඔක්කොම මේ app එකටම ඇඳපු ඒවා
 - A/L Physics templates 4ක් (`client/src/paper/physics.js`, රූප `figures.js`): II සම්පූර්ණ, II A, II B (ප්‍රශ්න 05 / පිටුව 9 සිට), I. Header විලාසය `adv`
+- A/L Chemistry (`chemistry.js`: II A + B + C, II A, II B + C, I) සහ Combined Maths (`maths.js`: I, II, A කොටස, B කොටස) templates, එකම `adv` header එකෙන්
 - "Paper හදන හැටි" guide පිටුව: `#/guide` (`client/src/Guide.jsx`, පින්තූර `client/public/guide/`). Editor එකේ පෙනුම වෙනස් කළොත් ඒ පින්තූරත් අලුත් කරන්න
 - Pro: සීමාවක් නැති downloads, brand kit, resize, photo background අයින් කිරීම (එක පාට පසුබිම්), පසුබිම නැති / 2x PNG
 - Papers: 1 – 13 ශ්‍රේණි වලට template 30ක් පමණ, විෂය සහ ශ්‍රේණිය තෝරාගෙන; කවි/ඡේද, වචන කොටු, වගු, ලියන ඉඩ

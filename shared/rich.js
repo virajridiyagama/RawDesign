@@ -5,7 +5,7 @@ export const SYMBOLS = {
 }
 // Chemical formulas are printed upright.
 const upright = (nodes) => nodes.map((n) => (n.t === 'text' ? { ...n, i: false } : { ...n, ...(n.a && { a: upright(n.a) }), ...(n.b && Array.isArray(n.b) && { b: upright(n.b) }), ...(n.c && { c: upright(n.c) }) }))
-const UPRIGHT = new Set('kg mg cm mm km nm ms Hz kHz MHz GHz Pa kPa MPa kW MW mW mol rad min eV MeV dB mA kJ MJ mV kV sin cos tan cot sec log ln max min day sv mSv lim'.split(' '))
+const UPRIGHT = new Set('kg cm mm km nm ms Hz kHz MHz GHz Pa kPa MPa kW MW mW mol rad min eV MeV dB mA kJ MJ mV kV sin cos tan cot sec log ln max min day sv mSv lim'.split(' '))
 
 function math(s, i, stop) {
   const out = []

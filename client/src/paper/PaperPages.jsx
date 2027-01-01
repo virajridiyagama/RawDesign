@@ -8,7 +8,7 @@ import { TERM, coverParts, eitherLine, fillHead } from '../../../shared/paper.js
 import { PERIODS, SERIES } from '../../../shared/periodic.js'
 
 const Nodes = ({ of }) => of.map((n, i) => {
-  if (n.t === 'text') return n.b ? <b key={i}>{n.v}</b> : n.i ? <i key={i}>{n.v}</i> : <Fragment key={i}>{n.v}</Fragment>
+  if (n.t === 'text') return n.b ? <b key={i}>{n.v}</b> : n.i ? <i key={i} className={/f$/.test(n.v) ? 'm-f' : undefined}>{n.v}</i> : <Fragment key={i}>{n.v}</Fragment>
   if (n.t === 'sup') return <sup key={i}><Nodes of={n.c} /></sup>
   if (n.t === 'sub') return <sub key={i}><Nodes of={n.c} /></sub>
   if (n.t === 'sqrt') return <span key={i} className="m-root"><svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-label="√"><path d="M0 12l2.500-1.500L6 19 10 .6" /></svg><span><Nodes of={n.c} /></span></span>
@@ -32,6 +32,8 @@ const room = (p) => {
   if (p.fill === 'axes') return <div className="p-axes" style={{ height: n * 27 }} />
   return p.fill === 'box' ? <div className="p-draw" style={{ height: n * 27 }} /> : lines(p.lines)
 }
+// Sections whose answers are written on the paper and marked beside it.
+const onSheet = (set) => (s) => s.type === 'structured' || (set.style === 'adv' && s.type === 'short')
 const lines = (n) => Array.from({ length: lineCount(n) }, (_, i) => <div className="p-line" key={i} />)
 
 const Periodic = () => (
@@ -361,7 +363,7 @@ function buildBlocks(paper) {
         p.subs.forEach((x, m) => out.push({ id: s.id + q.id + p.id + x.id, section: s.id, q: q.id, node: <Move of={[s.id, q.id, p.id, x.id].join('/')} what="tp" pos={x.tp}><div className="p-part sub"><span>{subLabel(m)}</span><div className="grow"><div className="p-text"><Rich>{x.text}</Rich> {mark(x.marks)}</div><Pic assets={assets} img={x.image} of={[s.id, q.id, p.id, x.id].join('/')} />{room(x)}{x.items.map((t, n) => <div className="p-item" key={t.id}><span>{itemLabel(n)}</span><div className="grow"><div className="p-text"><Rich>{t.text}</Rich></div>{lines(t.lines)}</div></div>)}</div></div></Move> }))
       })
       // The examiner's circle sits beside the last line of a structured question.
-      if (set.noWrite && s.type === 'structured') out.at(-1).circle = q.marks || '100'
+      if (set.noWrite && onSheet(set)(s)) out.at(-1).circle = q.marks || '100'
     })
     finish()
   })
@@ -436,6 +438,8 @@ function paginate(blocks, heights, cols) {
     const h = heights[i] || 0
     if (b.newPage && (page.full.length || page.cols.some((c) => c.length))) next()
     if (b.full) { page.full.push(b); page.top += h; return }
+    // The closing mark is left out rather than printed alone on one more page.
+    if (b.id === 'end' && col + 1 >= cols && used[col] && page.top + used[col] + h > space) return
     let need = h // a heading stays with what follows it
     for (let k = i; blocks[k]?.keep && blocks[k + 1] && !blocks[k + 1].newPage; k++) need += heights[k + 1] || 0
     if (used[col] && page.top + used[col] + Math.min(need, space) > space) { if (col + 1 < cols) col++; else next() }
@@ -505,7 +509,7 @@ export default function PaperPages({ data, onPick, active, first, decorEdit, pag
   useEffect(() => { onPages?.(pages.length) }, [pages.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const spot = (b) => ({ ...(b.gap && { paddingTop: b.gap }), ...(b.box && { marginLeft: b.box.x + '%', width: b.box.w + '%' }) })
   const draw = (b) => <div key={b.id} style={spot(b)} data-section={b.section} draggable={movable && b.section ? true : undefined} onDragStart={movable && b.section ? (e) => { e.dataTransfer.setData('text/x-section', b.section); e.dataTransfer.effectAllowed = 'move' } : undefined} className={'p-block' + (active && b.q === active ? ' active' : '')} onClick={onPick && (b.section || b.id) ? () => onPick(b) : undefined}>{b.node}{b.circle && <span className="p-circle"><i />{b.circle}</span>}</div>
-  const column = set.noWrite && new Set(paper.sections.filter((s) => s.type === 'structured').map((s) => s.id))
+  const column = set.noWrite && new Set(paper.sections.filter(onSheet(set)).map((s) => s.id))
   return (
     <div className={'paper-pages ' + (fancy.includes(set.style) ? 'st-' : '') + set.style + (set.unit ? ' by-unit' : '') + (set.border ? ' bd bd-' + set.border : '')} style={look} lang={set.lang}>
       <div className="p-measure" ref={measure} aria-hidden="true">{blocks.map((b) => <div className="p-block" key={b.id} style={{ ...(b.gap && { paddingTop: b.gap }), width: b.full ? W - set.pad * 2 - (set.noWrite ? COLUMN : 0) : width * ((b.box?.w || 100) / 100) }}>{b.node}</div>)}</div>

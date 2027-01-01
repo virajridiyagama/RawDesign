@@ -1110,6 +1110,22 @@ const EN = {
   'ප්‍රශ්න 05 – 10, පිටු අංක 9 සිට, (a)(i) කොටස්, රූප': "Questions 05 – 10, pages from 9, (a)(i) parts, figures",
   'Physics I – බහුවරණ': "Physics I – MCQ",
   'ප්‍රශ්න 50, පිළිතුරු 5, එකම රාමුව': "50 questions, 5 answers, the same frame",
+  'Chemistry II – සම්පූර්ණ පත්‍රය (A + B + C)': "Chemistry II – full paper (A + B + C)",
+  'Cover පිටුව, ව්‍යුහගත 01 – 04, රචනා 05 – 10': "Cover page, structured 01 – 04, essays 05 – 10",
+  'Chemistry II A – ව්‍යුහගත රචනා': "Chemistry II A – structured essay",
+  'ප්‍රශ්න 01 – 04, තිත් ඉරි, ව්‍යුහ අඳින ඉඩ': "Questions 01 – 04, dotted lines, room to draw structures",
+  'Chemistry II B + C – රචනා': "Chemistry II B + C – essay",
+  'ප්‍රශ්න 05 – 10, කොටසකින් දෙක බැගින්, සමීකරණ': "Questions 05 – 10, two from each part, equations",
+  'Chemistry I – බහුවරණ': "Chemistry I – multiple choice",
+  'ප්‍රශ්න 50, (a) – (d) සහ ප්‍රකාශ දෙකේ ප්‍රශ්න, ආවර්තිතා වගුව': "50 questions, (a) – (d) and two-statement questions, periodic table",
+  'Combined Maths I – සම්පූර්ණ පත්‍රය': "Combined Maths I – full paper",
+  'ශුද්ධ ගණිතය: A කොටස 10, B කොටස 7, ලියන ඉඩ': "Pure maths: 10 in Part A, 7 in Part B, room to write",
+  'Combined Maths II – සම්පූර්ණ පත්‍රය': "Combined Maths II – full paper",
+  'ව්‍යවහාරික ගණිතය: යාන්ත්‍ර විද්‍යාව, සම්භාවිතාව, සංඛ්‍යානය': "Applied maths: mechanics, probability, statistics",
+  'Combined Maths – A කොටස': "Combined Maths – Part A",
+  'කෙටි ප්‍රශ්න 10ක්, පත්‍රයේම ලියන ඉඩ. සතියේ test එකකට හොඳයි': "10 short questions with room to write. Good for a weekly test",
+  'Combined Maths – B කොටස': "Combined Maths – Part B",
+  'ප්‍රශ්න 11 – 17, (a)(i) කොටස්, සූත්‍ර': "Questions 11 – 17, (a)(i) parts, formulas",
 }
 
 const read = () => { try { return localStorage.getItem('lang') === 'en' ? 'en' : 'si' } catch { return 'si' } }
