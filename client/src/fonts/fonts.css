@@ -1,0 +1,7 @@
+/* Made by scripts/fix-fonts.mjs: the same fonts (SIL Open Font License) with ෝ put right. */
+@font-face { font-family: 'Yaldevi'; font-weight: 400; font-display: swap; src: url(./yaldevi-sinhala-400.woff2) format('woff2'); unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
+@font-face { font-family: 'Yaldevi'; font-weight: 700; font-display: swap; src: url(./yaldevi-sinhala-700.woff2) format('woff2'); unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
+@font-face { font-family: 'Gemunu Libre'; font-weight: 400; font-display: swap; src: url(./gemunu-libre-sinhala-400.woff2) format('woff2'); unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
+@font-face { font-family: 'Gemunu Libre'; font-weight: 700; font-display: swap; src: url(./gemunu-libre-sinhala-700.woff2) format('woff2'); unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
+@font-face { font-family: 'Stick No Bills'; font-weight: 400; font-display: swap; src: url(./stick-no-bills-sinhala-400.woff2) format('woff2'); unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
+@font-face { font-family: 'Stick No Bills'; font-weight: 700; font-display: swap; src: url(./stick-no-bills-sinhala-700.woff2) format('woff2'); unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4; }
