@@ -48,7 +48,7 @@ Online gateway එකක් තවම නැහැ. Customer bank transfer / eZ 
 - AI photo → text තවම නැහැ.
 
 ## Licences
-FM converter: `sinhala-unicode-coverter` (MIT). Fonts: Noto Sans Sinhala, Noto Serif Sinhala, Gemunu Libre, Abhaya Libre, Yaldevi, Stick No Bills, Figtree, Bricolage Grotesque, DM Serif Display, Caveat (SIL OFL).
+FM converter: `sinhala-unicode-coverter` (MIT). Fonts: Noto Sans Sinhala, Noto Serif Sinhala, Gemunu Libre, Abhaya Libre, Yaldevi, Stick No Bills, Figtree, Bricolage Grotesque, DM Serif Display, Caveat, Maname, Great Vibes, Playfair Display (SIL OFL). Ready-made photos: CC0, listed in `client/public/photos/SOURCES.md`.
 
 ## Hosting and updates
 

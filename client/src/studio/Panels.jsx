@@ -6,6 +6,7 @@ import { PALETTES } from '../templates.js'
 import { ColorSets, TemplateThumb, findTemplates } from './DesignThumb.jsx'
 import { ICONS, Ico, LINES, SHAPES, shapePath } from './shapes.jsx'
 import { PRESETS } from './model.js'
+import { PHOTOS, photoUrl } from './photos.js'
 import { shrinkFile } from './render.js'
 
 export const ProBadge = () => <span className="pro"><Ico name="crown" size={13} /> Pro</span>
@@ -94,6 +95,8 @@ export function ElementsPanel({ onShape, onIcon, onEmoji }) {
 }
 
 export function UploadsPanel({ assets, onAdd, onPlace, onError }) {
+  const [query, setQuery] = useState('')
+  const ready = Object.entries(PHOTOS).filter(([k, [, words]]) => `${k} ${words}`.toLowerCase().includes(query.trim().toLowerCase()))
   return (
     <>
       <UploadButton onError={onError} onDone={onPlace}>{tr('Photo එකක් upload කරන්න')}</UploadButton>
@@ -102,6 +105,10 @@ export function UploadsPanel({ assets, onAdd, onPlace, onError }) {
       <LibraryGrid onPick={onPlace} onError={onError} />
       {Object.keys(assets).length > 0 && <h3>{tr('මේ design එකේ')}</h3>}
       <div className="uploads">{Object.entries(assets).map(([id, url]) => <button key={id} aria-label={tr('පිටුවට දාන්න')} onClick={() => onAdd(id)}><img src={url} alt="" /></button>)}</div>
+      <h3>{tr('සූදානම් photos')}</h3>
+      <input type="search" placeholder={tr('උදා: book, flower, sky')} aria-label={tr('Photos හොයන්න')} value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="uploads ready-photos">{ready.map(([k, [, words]]) => <button key={k} title={words} aria-label={words} onClick={() => onPlace({ url: photoUrl(k) })}><img src={photoUrl(k)} alt="" loading="lazy" /></button>)}</div>
+      {!ready.length && <p className="note">{tr('ගැළපෙන photo එකක් නැහැ.')}</p>}
     </>
   )
 }

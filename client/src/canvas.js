@@ -9,6 +9,9 @@ export const FONTS = {
   caveat: '"Caveat", "Noto Sans Sinhala", cursive',
   yaldevi: '"Yaldevi", "Noto Sans Sinhala", sans-serif',
   stick: '"Stick No Bills", "Noto Sans Sinhala", sans-serif',
+  maname: '"Maname", "Noto Sans Sinhala", serif',
+  playfair: '"Playfair Display", "Maname", serif',
+  script: '"Great Vibes", "Maname", cursive',
   serif: '"Noto Serif Sinhala", "Noto Sans Sinhala", serif',
 }
 

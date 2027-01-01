@@ -36,18 +36,19 @@
 .projects b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .projects .row button { padding: 2px 10px; font-size: .8rem; }
 .filters { margin-bottom: 16px; }
-.masonry { columns: 5 190px; column-gap: 16px; }
-.masonry > button { display: block; width: 100%; break-inside: avoid; border: 0; background: none; padding: 0; margin: 0 0 18px; text-align: left; }
+.masonry { display: flex; align-items: flex-start; gap: 16px; } .masonry > div { flex: 1; min-width: 0; }
+.masonry button { display: block; width: 100%; break-inside: avoid; border: 0; background: none; padding: 0; margin: 0 0 18px; text-align: left; }
 .tpl-art { display: block; overflow: hidden; border-radius: 10px; background: #e6eeeb; box-shadow: 0 0 0 1px #dfe8e5; }
 .tpl-art .thumb { width: 100%; } .tpl-art { position: relative; } .tpl-art .many { position: absolute; right: 7px; bottom: 7px; padding: 1px 8px; border-radius: 7px; background: #0d2b27d9; color: #fff; font-size: .74rem; font-style: normal; }
-.topics { margin-bottom: 8px; } .topics button { border-color: transparent; background: #fff; }
+.tpl-pick { margin-bottom: 18px; } .tpl-pick select { width: auto; min-width: 170px; padding: 10px 14px; border-radius: 999px; background-color: #fff; } .tpl-pick select.on { background-color: var(--soft); font-weight: 700; } .tpl-pick button { border-radius: 999px; }
+.masonry .tpl-blank { display: grid; place-items: center; align-content: center; gap: 4px; height: 210px; border: 2px dashed #b9cfc8; border-radius: 10px; background: #fff; text-align: center; } .tpl-blank i { font: 400 2rem/1 sans-serif; } .masonry .tpl-blank:hover { border-color: #d3a84c; }
 .dialog.tpl-look { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 28px; max-width: 1060px; outline: none; } .tpl-stage { display: grid; justify-items: center; align-content: center; gap: 14px; padding: 18px; border-radius: 12px; background: var(--calm); } .tpl-stage .thumb { width: 100%; box-shadow: 0 8px 28px #0d3b3333; }
 .tpl-pages { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 3px; } .tpl-pages button { flex: 0 0 88px; padding: 0; border-width: 2px; border-radius: 4px; overflow: hidden; }
 .tpl-about h2 { margin-bottom: 4px; } .tpl-about h3 { font-size: .95rem; margin: 18px 0 8px; } .tpl-about .gold { width: 100%; margin: 10px 0; } .tpl-about .chip[aria-pressed=true], .tpl-colors .chip[aria-pressed=true] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0f5a50; }
 .tpl-colors { margin-bottom: 12px; } .tpl-colors summary { cursor: pointer; margin-bottom: 8px; font-size: .88rem; } .chip.reset { background: #fff; line-height: 1; }
 @media (max-width: 800px) { .dialog.tpl-look { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; } .tpl-stage { padding: 12px; } .tpl-stage > div:first-child { max-width: 74%; } }
-.masonry > button:hover .tpl-art, .tpl-grid button:hover .tpl-art { outline: 3px solid #d3a84c; }
-.masonry > button > span:last-child { display: block; margin-top: 6px; font-size: .9rem; }
+.masonry button:hover .tpl-art, .tpl-grid button:hover .tpl-art { outline: 3px solid #d3a84c; }
+.masonry button > span:last-child { display: block; margin-top: 6px; font-size: .9rem; }
 .pro { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; background: #d3a84c; color: #0d2b27; font-size: .7rem; font-weight: 700; vertical-align: middle; }
 .pro-info ul { padding-left: 20px; }
 .pro-info li { margin-bottom: 8px; }
@@ -198,7 +199,7 @@ input[type=range] { padding: 0; accent-color: #0f5a50; }
   .sidenav .last { margin: 0; }
   .welcome { padding: 24px 18px; }
   .quick { padding: 10px 6px; } .quick-fixed { padding-right: 2px; margin-right: 2px; } .quick-fixed button { width: 78px; } .quick-row button { flex-basis: 84px; } .quick .slide-by { display: none; }
-  .masonry { columns: 2; }
+  .masonry { gap: 10px; }
   .projects { grid-template-columns: 1fr 1fr; }
   .studio-top { gap: 2px; padding: 6px; }
   .studio-top .wide, .save-state { display: none; }

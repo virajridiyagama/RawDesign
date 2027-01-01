@@ -1090,6 +1090,11 @@ const EN = {
   '{0}ක් තියෙනවා': "{0} available",
   'මේ විස්තරවලට ගැළපෙන ප්‍රශ්න බැංකුවේ නැහැ.': "The bank has no questions that match this.",
   'පිළිතුරු තියෙන ප්‍රශ්න විතරක්': "Only questions with answers",
+  'හිස් පිටුවකින් පටන් ගන්න': "Start from a blank page",
+  'සූදානම් photos': "Ready-made photos",
+  'උදා: book, flower, sky': "e.g. book, flower, sky",
+  'Photos හොයන්න': "Search photos",
+  'ගැළපෙන photo එකක් නැහැ.': "No matching photo.",
 }
 
 const read = () => { try { return localStorage.getItem('lang') === 'en' ? 'en' : 'si' } catch { return 'si' } }

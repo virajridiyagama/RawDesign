@@ -113,6 +113,25 @@ function Projects({ docs, query, open, reload, onError, createNext }) {
   )
 }
 
+// A wall of templates in columns, filled from left to right so that the best ones are on the first screen.
+function Wall({ items, onPick, first }) {
+  const ref = useRef(null)
+  const [cols, setCols] = useState(0)
+  useEffect(() => {
+    const fit = () => ref.current && setCols(Math.min(5, Math.max(2, Math.floor((ref.current.clientWidth + 16) / 206))))
+    const seen = new ResizeObserver(fit)
+    seen.observe(ref.current)
+    fit()
+    return () => seen.disconnect()
+  }, [])
+  const walls = Array.from({ length: cols }, () => ({ high: 0, items: [] }))
+  if (cols) {
+    if (first) walls[0].high = 1.05
+    for (const t of items) { const to = walls.reduce((a, b) => (b.high < a.high - 0.01 ? b : a)); to.items.push(t); to.high += PRESETS[t.preset].h / PRESETS[t.preset].w + 0.28 }
+  }
+  return <div className="masonry" ref={ref}>{walls.map((w, i) => <div key={i}>{!i && first}{w.items.map((t) => <button key={t.id} onClick={() => onPick(t)}><TemplateThumb item={t} /><span>{t.name}<small>{PRESETS[t.preset].name}</small></span></button>)}</div>)}</div>
+}
+
 export default function Dashboard({ view, lang, go, user, refreshUser, createWith, open, createPaper, createNext, createTemplate, fromTemplate, createBlank, createFrom, onError }) {
   const [docs, setDocs] = useState(null)
   const [query, setQuery] = useState('')
@@ -133,9 +152,9 @@ export default function Dashboard({ view, lang, go, user, refreshUser, createWit
   const { uploadDays } = useSite()
   const reload = useCallback(() => api('/docs').then((all) => setDocs(all.filter((d) => !d.template)), (e) => onError(e.message)), [onError])
   useEffect(() => { reload() }, [reload])
-  const all = findTemplates(query, preset, topic)
   const short = view === 'home' && !query
-  const found = short ? all.slice(0, 20) : all
+  const all = short ? findTemplates('', '', '') : findTemplates(query, preset, topic)
+  const found = short ? all.slice(0, 10) : all
   const lists = ['home', 'projects', 'templates'].includes(view)
   const makeFrom = Object.entries(PRESETS).slice(0, 4).map(([, p]) => [p.name, (m) => createWith(p.w, p.h, m.url)])
   if (view === 'pro') return <><h1>Subscription</h1><Subscription user={user} /></>
@@ -165,10 +184,13 @@ export default function Dashboard({ view, lang, go, user, refreshUser, createWit
       {lists && view !== 'templates' && view !== 'projects' && <section><h2>{view === 'home' ? tr('අන්තිමට කරපු වැඩ') : ''}</h2><Projects docs={view === 'home' && !query ? docs?.slice(0, 5) : docs} query={query} open={open} reload={reload} onError={onError} createNext={createNext} /></section>}
       {lists && view !== 'projects' && <section>
         <div className="row"><h2 className="grow">{short ? 'Templates' : tr('Templates {0}ක්', all.length)}</h2>{short && <button onClick={() => go('templates')}>{tr('ඔක්කොම බලන්න')}</button>}</div>
-        {!short && <div className="row wrap filters topics"><button aria-pressed={!topic} onClick={() => setTopic('')}>{tr('හැම මාතෘකාවක්ම')}</button>{Object.entries(TOPICS).map(([k, n]) => <button key={k} aria-pressed={topic === k} onClick={() => setTopic(topic === k ? '' : k)}>{n}</button>)}</div>}
-        <div className="row wrap filters"><button aria-pressed={!preset} onClick={() => setPreset('')}>{tr('ඔක්කොම')}</button>{Object.entries(PRESETS).map(([k, p]) => <button key={k} aria-pressed={preset === k} onClick={() => setPreset(k)}>{p.name}</button>)}</div>
+        {!short && <div className="row wrap tpl-pick">
+          <select aria-label={tr('වර්ගය')} className={preset ? 'on' : ''} value={preset} onChange={(e) => setPreset(e.target.value)}><option value="">{tr('හැම වර්ගයක්ම')}</option>{Object.entries(PRESETS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</select>
+          <select aria-label={tr('මාතෘකාව')} className={topic ? 'on' : ''} value={topic} onChange={(e) => setTopic(e.target.value)}><option value="">{tr('හැම මාතෘකාවක්ම')}</option>{Object.entries(TOPICS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+          {(preset || topic) && <button onClick={() => { setPreset(''); setTopic('') }}>✕ {tr('ඔක්කොම')}</button>}
+        </div>}
         {!found.length && <p className="note">{tr('ගැළපෙන template එකක් නැහැ. වෙන වචනයක් බලන්න.')}</p>}
-        <div className="masonry">{found.map((t) => <button key={t.id} onClick={() => setLook(t)}><TemplateThumb item={t} /><span>{t.name}<small>{PRESETS[t.preset].name}</small></span></button>)}</div>
+        <Wall items={found} onPick={setLook} first={!short && !query && <button className="tpl-blank" onClick={() => createBlank(PRESETS[preset || 'post'].w, PRESETS[preset || 'post'].h)}><i>+</i>{tr('හිස් පිටුවකින් පටන් ගන්න')}<small>{PRESETS[preset || 'post'].name}</small></button>} />
       </section>}
       {look && <TemplateDialog item={look} close={() => setLook(null)} onUse={(t) => { setLook(null); createFrom(t) }} />}
     </>

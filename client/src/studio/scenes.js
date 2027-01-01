@@ -27,6 +27,10 @@ export const SCENES = {
     return svg(full('url(#g)') + '<circle cx="820" cy="640" r="420" fill="url(#s)"/><circle cx="820" cy="640" r="92" fill="#fffbe9"/>' + cols.map((c, i) => `<path d="${ridge(rnd, 860 + i * 165, 210 - i * 22, 9 + i * 3)}" fill="url(#h${i})"/>`).join('') + GRAIN[0],
       lin('g', [[0, mix(m, '#7fb2ff', 0.35)], [0.3, mix(a, '#ff9a8b', 0.5)], [0.55, sky]]) + rad('s', [[0, '#fff3c9', 0.95], [0.4, '#ffe2a0', 0.4], [1, '#ffe2a0', 0]]) + cols.map((c, i) => lin('h' + i, [[0, c], [0.5, mix(c, sky, 0.5 - i * 0.09)]])).join('') + GRAIN[1])
   },
+  // A sheet that was crumpled and smoothed out again.
+  crumple([m]) {
+    return svg(full('#fff') + '<rect width="1200" height="1700" filter="url(#c)"/>' + full('url(#l)'), `<filter id="c" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0035 .0045" numOctaves="6" seed="14"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0"/><feDiffuseLighting surfaceScale="34" diffuseConstant="1.12" lighting-color="${pale(m, 0.94)}"><feDistantLight azimuth="235" elevation="62"/></feDiffuseLighting></filter>` + lin('l', [[0, '#fff', 0.25], [1, '#000', 0.07]]))
+  },
   space([m, a]) {
     const rnd = dice(23); const stars = Array.from({ length: 150 }, () => `<circle cx="${Math.round(rnd() * 1200)}" cy="${Math.round(rnd() * 1700)}" r="${(0.7 + rnd() ** 4 * 4).toFixed(1)}" opacity="${(0.4 + rnd() * 0.6).toFixed(1)}"/>`).join('')
     return svg(full('#070819') + '<rect width="1200" height="1700" filter="url(#n)" opacity=".85"/>' + full('url(#v)') + `<g fill="#fff">${stars}</g><g transform="rotate(-18 860 1260)"><path d="M420 1260a440 92 0 0 1 880 0" fill="none" stroke="url(#r)" stroke-width="46" opacity=".8"/></g><circle cx="860" cy="1260" r="300" fill="url(#p)"/><g clip-path="url(#c)"><rect x="500" y="900" width="720" height="720" filter="url(#t)" opacity=".4"/></g><circle cx="860" cy="1260" r="302" fill="url(#d)"/><g transform="rotate(-18 860 1260)"><path d="M420 1260a440 92 0 0 0 880 0" fill="none" stroke="url(#r)" stroke-width="46" opacity=".92"/></g>` + orb('mo', 1095, 420, 60),

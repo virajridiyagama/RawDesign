@@ -4,6 +4,7 @@ import { COLORS, LAYOUTS, PALETTES as SHOWN, draw } from '../templates.js'
 import { uid } from '../../../shared/paper.js'
 import { fitText } from './render.js'
 import { GROUPS, build } from './gallery.js'
+import * as photographic from './gallery3.js'
 
 export { uid }
 
@@ -133,11 +134,13 @@ const plainMake = (preset, build) => (color) => {
 }
 const TOPIC_OF = { cover: 'subject', post: 'class', story: 'class', slides: 'subject', thumb: 'subject', banner: 'class', cert: 'award' }
 const parts = { text: textEl, shape: shapeEl, icon: iconEl, image: imageEl }
-// New designs first, taking one kind at a time so the wall looks varied.
+// Photo designs first, then the rest, taking one kind at a time so the wall looks varied.
 const fresh = Object.entries(GROUPS).map(([preset, set]) => Object.entries(set).map(([key, [name, topic, color, words, fn]]) => ({
   id: `g-${preset}-${key}`, preset, name, topic, color, words, any: true, make: (c) => build(fn, c, PRESETS[preset].w, PRESETS[preset].h, parts, uid),
 })))
-const mixed = Array.from({ length: Math.max(...fresh.map((l) => l.length)) }, (_, i) => fresh.map((l) => l[i])).flat().filter(Boolean)
+const hasPhoto = (t) => { const [, preset, key] = t.id.split('-'); return Boolean(photographic[preset]?.[key]) }
+const mix1 = (lists) => Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.map((l) => l[i])).flat().filter(Boolean)
+const mixed = [hasPhoto, (t) => !hasPhoto(t)].flatMap((want) => mix1(fresh.map((l) => l.filter(want))))
 const older = [
   ...['cover', 'post', 'story'].flatMap((preset, p) => Object.entries(LAYOUTS).map(([key, [name]], i) => ({
     id: `${preset}-${key}`, preset, name, color: PALETTES[(i * 3 + p) % PALETTES.length], words: TEXTS[(i + p) % TEXTS.length].join(' '),

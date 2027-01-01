@@ -24,7 +24,7 @@ import { useDocument } from '../useDocument.js'
 import ProjectsPanel from '../Projects.jsx'
 import { newBlank } from '../../../shared/paper.js'
 
-const FONT_NAMES = { noto: 'Noto Sans', gemunu: 'Gemunu Libre', abhaya: 'Abhaya Libre', yaldevi: 'Yaldevi', bricolage: 'Bricolage (English)', figtree: 'Figtree (English)', dmserif: 'DM Serif (English)', caveat: 'Caveat (English)', stick: 'Stick No Bills', serif: 'Noto Serif' }
+const FONT_NAMES = { noto: 'Noto Sans', gemunu: 'Gemunu Libre', abhaya: 'Abhaya Libre', yaldevi: 'Yaldevi', bricolage: 'Bricolage (English)', figtree: 'Figtree (English)', dmserif: 'DM Serif (English)', caveat: 'Caveat (English)', maname: 'Maname', playfair: 'Playfair (English)', script: 'Great Vibes (English)', stick: 'Stick No Bills', serif: 'Noto Serif' }
 const RAIL = [['work', 'folder', tr('මගේ වැඩ')], ['templates', 'grid', 'Templates'], ['elements', 'shapes', 'Elements'], ['text', 'text', tr('අකුරු')], ['uploads', 'upload', 'Uploads'], ['photo', 'image', 'Photo'], ['draw', 'pencil', tr('අඳින්න')], ['diary', 'calendar', 'Diary'], ['ai', 'spark', 'AI'], ['background', 'palette', tr('පසුබිම')], ['layers', 'layers', 'Layers'], ['brand', 'crown', 'Brand']]
 const rad = (d) => (d * Math.PI) / 180
 const spin = (x, y, d) => [x * Math.cos(rad(d)) - y * Math.sin(rad(d)), x * Math.sin(rad(d)) + y * Math.cos(rad(d))]

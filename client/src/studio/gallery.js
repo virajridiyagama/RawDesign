@@ -3,6 +3,8 @@ import { mix } from '../canvas.js'
 import { COLORS } from '../templates.js'
 import { SAMPLES } from './people.js'
 import * as painted from './gallery2.js'
+import * as real from './gallery3.js'
+import { photoUrl } from './photos.js'
 import { sceneAsset } from './scenes.js'
 import { wrap } from './render.js'
 
@@ -207,13 +209,14 @@ const cert = {
     k.S('rect', 0, 0, 100, 13, m), k.S('hill', -6, 6, 112, 14, m), k.S('rect', 2.4, 2.4, 95.2, 65.9, 'none', { stroke: a, sw: 0.35 }), k.T(L('ප්‍රශංසා සහතිකය', 'Certificate of merit'), 14, 4.4, 72, 7.4, { ...A, al: 'center', c: a, lines: 1 }), k.T(L('ගෞරවයෙන් පිරිනමනු ලබන්නේ', 'Proudly presented to'), 20, 24, 60, 2.6, { al: 'center', c: m }), k.T(L('සිසුවාගේ නම', 'Student name'), 14, 28.4, 72, 8.4, { ...A, al: 'center', c: m, lines: 1 }), k.S('rect', 30, 40, 40, 0.25, a), k.T(L('වසර පුරා පෙන්වූ කැපවීම සහ විශිෂ්ට ප්‍රතිඵල වෙනුවෙනි.', 'for commitment and excellent results throughout the year.'), 20, 42.4, 60, 2.7, { al: 'center', c: '#33403c', lines: 2 }), k.C('burst', 50, 58, 12, a), k.C('circle', 50, 58, 8.4, m), k.I('cap', 50, 58, 5.4, a), k.S('rect', 13, 60, 20, 0.2, m), k.T(L('දිනය', 'Date'), 13, 60.8, 20, 2.3, { al: 'center', c: m }), k.S('rect', 67, 60, 20, 0.2, m), k.T(L('විදුහල්පති', 'Principal'), 67, 60.8, 20, 2.3, { al: 'center', c: m })] })],
 }
 
-const both = (name, set) => ({ ...painted[name], ...set })
-export const GROUPS = { post: both('post', post), flyer: both('flyer', flyer), story: both('story', story), card, logo, thumb: both('thumb', thumb), banner: both('banner', banner), slides: deck, cert: both('cert', cert) }
+// Photo designs first, then the painted ones, then the drawn ones.
+const both = (name, set) => ({ ...real[name], ...painted[name], ...set })
+export const GROUPS = { post: both('post', post), flyer: both('flyer', flyer), cover: real.cover, story: both('story', story), card, logo, thumb: both('thumb', thumb), banner: both('banner', banner), slides: both('slides', deck), cert: both('cert', cert) }
 export const TOPICS = { class: L('පන්ති දැන්වීම්', 'Class adverts'), exam: L('විභාග', 'Exams'), time: L('කාලසටහන්', 'Timetables'), result: L('ප්‍රතිඵල', 'Results'), event: L('උත්සව සහ ආරාධනා', 'Events'), quote: L('වදන්', 'Quotes'), notice: L('දැනුම්දීම්', 'Notices'), kids: L('පොඩි අයට', 'For kids'), subject: L('පාඩම්', 'Lessons'), award: L('සහතික', 'Certificates'), brand: L('Logo සහ cards', 'Logos and cards') }
 
 export function build(fn, color, w, h, el, uid) {
   const out = fn(tools(w, h, el), COLORS[color])
   const pages = (Array.isArray(out) ? out : [out]).map(({ bg, els }) => ({ id: uid(), bg: typeof bg === 'string' ? { type: 'color', color: bg } : bg, els }))
   const names = new Set(pages.flatMap((p) => [p.bg.asset, ...p.els.map((e) => e.asset)]).filter(Boolean))
-  return { v: 1, w, h, assets: Object.fromEntries([...names].map((n) => [n, SAMPLES[n] || sceneAsset(n, COLORS[color])])), pages }
+  return { v: 1, w, h, assets: Object.fromEntries([...names].map((n) => [n, SAMPLES[n] || photoUrl(n) || sceneAsset(n, COLORS[color])])), pages }
 }

@@ -321,6 +321,7 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
   const dist = path.join(here, '../client/dist')
   // Built files carry a hash in their name, so a browser may keep them for good. The page itself is always asked for.
   app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }))
+  app.use('/photos', express.static(path.join(dist, 'photos'), { maxAge: '30d' })) // the ready-made photos of the design editor
   if (fs.existsSync(dist)) app.use(express.static(dist, { setHeaders: (res, file) => file.endsWith('.html') && res.set('Cache-Control', 'no-cache') }))
 
   app.use((err, req, res, next) => {
