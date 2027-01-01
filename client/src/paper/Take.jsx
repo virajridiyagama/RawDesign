@@ -68,7 +68,7 @@ export function Sheets({ job, done }) {
         const slot = from.cloneNode(false)
         slot.style.transform = `translate(${(half * i * PX + x).toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(5)})`
         const page = pages[n - 1].cloneNode(true)
-        page.querySelectorAll('.p-grip').forEach((e) => e.remove())
+        page.querySelectorAll('.p-grip, .p-room-grip').forEach((e) => e.remove())
         page.querySelectorAll('.on, .active, .live').forEach((e) => e.classList.remove('on', 'active', 'live'))
         slot.append(page); sheet.append(slot)
       })

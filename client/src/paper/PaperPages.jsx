@@ -4,7 +4,7 @@ import { FONTS, WORDS, questionLabel, sectionLabel, wordList, hasParts, lineCoun
 import { parseRich } from '../../../shared/rich.js'
 import { KEYS, PAIR_HEAD, itemLabel, responseLabel } from '../../../shared/paper.js'
 import { gradeLabel, schemePaper, schemeRows } from '../../../shared/paper.js'
-import { TERM, coverParts, eitherLine } from '../../../shared/paper.js'
+import { TERM, coverParts, eitherLine, fillHead } from '../../../shared/paper.js'
 import { PERIODS, SERIES } from '../../../shared/periodic.js'
 
 const Nodes = ({ of }) => of.map((n, i) => {
@@ -21,7 +21,6 @@ export const Rich = ({ children }) => <Nodes of={parseRich(children)} />
 // A4 at 96 dpi.
 const W = 794
 const H = 1123
-const PAD = 58 // page edge to text
 const TOP = 62
 const BOTTOM = 60
 const GAP = 26
@@ -82,20 +81,62 @@ function Move({ of, what, pos, children }) {
   const x = clamp(pos?.x, -20, 500)
   const y = clamp(pos?.y, 0, 700)
   const on = edit && edit.selected === key
+  const wide = pos?.w ? clamp(pos.w, 60, 760) : 0
+  const pull = (ev) => {
+    if (ev.button) return
+    ev.preventDefault(); ev.stopPropagation()
+    const was = ev.currentTarget.parentElement.getBoundingClientRect().width
+    const undo = key + Date.now()
+    follow(ev, (dx, dy, scale) => edit.change(of, (n) => ({ ...n, [what]: { ...n[what], w: Math.round(clamp(was / scale + dx, 60, 760)) } }), undo), 0)
+  }
   const down = (ev) => {
     if (ev.button) return
     ev.stopPropagation()
     // A finger scrolls the page unless the thing was tapped first.
     if (ev.pointerType === 'touch' && !on) return
     const undo = key + Date.now()
-    follow(ev, (dx, dy) => edit.change(of, (n) => ({ ...n, [what]: { x: Math.round(clamp(x + dx, -20, 500)), y: Math.round(clamp(y + dy, 0, 700)) } }), undo), 4, () => edit.select(key))
+    follow(ev, (dx, dy) => edit.change(of, (n) => ({ ...n, [what]: { ...n[what], x: Math.round(clamp(x + dx, -20, 500)), y: Math.round(clamp(y + dy, 0, 700)) } }), undo), 4, () => edit.select(key))
   }
   return (
     <div className="p-mv">
       {y > 0 && <div style={{ height: y }} />}
-      <div className={(edit ? 'p-grab' : '') + (on ? ' on' : '')} style={x ? { marginLeft: x } : undefined} onPointerDown={edit ? down : undefined} onClick={edit ? (e) => { e.stopPropagation(); edit.select(key) } : undefined}>{children}</div>
+      <div className={(edit ? 'p-grab' : '') + (on ? ' on' : '')} style={x || wide ? { marginLeft: x, ...(wide && { width: wide, maxWidth: `calc(100% - ${Math.max(0, x)}px)` }) } : undefined} onPointerDown={edit ? down : undefined} onClick={edit ? (e) => { e.stopPropagation(); edit.select(key) } : undefined}>{children}{on && <i className="p-grip e" onPointerDown={pull} />}</div>
     </div>
   )
+}
+
+// The head of a part. Pulling its sides makes the whole part narrower; pulling its top leaves room above it.
+function Place({ of, box, children }) {
+  const edit = useContext(PageEdit)
+  const key = of + '#box'
+  const on = edit && edit.selected === key
+  const b = box || { x: 0, w: 100, gap: 0 }
+  const pull = (ev, side) => {
+    if (ev.button) return
+    ev.preventDefault(); ev.stopPropagation()
+    const room = ev.currentTarget.parentElement.getBoundingClientRect().width / (b.w / 100)
+    const undo = key + Date.now()
+    follow(ev, (dx, dy, scale) => {
+      const by = ((dx * scale) / room) * 100
+      const round = (v) => Math.round(v * 10) / 10
+      const x = round(clamp(b.x + by, 0, b.x + b.w - 25))
+      const next = side === 'gap' ? { gap: Math.round(clamp(b.gap + dy, 0, 700)) } : side === 'left' ? { x, w: round(b.x + b.w - x) } : { w: round(clamp(b.w + by, 25, 100 - b.x)) }
+      edit.change(of, (n) => ({ ...n, box: { ...b, ...n.box, ...next } }), undo)
+    }, 0)
+  }
+  return <div className={(edit ? 'p-place' : '') + (on ? ' on' : '')} onClick={edit ? (e) => { e.stopPropagation(); edit.select(key) } : undefined}>{children}{on && <><i className="p-grip w" onPointerDown={(e) => pull(e, 'left')} /><i className="p-grip e" onPointerDown={(e) => pull(e, 'right')} /><i className="p-grip n" onPointerDown={(e) => pull(e, 'gap')} /></>}</div>
+}
+
+// Room kept at the top of the first page for a heading made of boxes.
+function Room({ h }) {
+  const edit = useContext(PageEdit)
+  const pull = (ev) => {
+    if (ev.button) return
+    ev.preventDefault(); ev.stopPropagation()
+    const undo = 'room' + Date.now()
+    follow(ev, (dx, dy) => edit.room(Math.round(clamp(h + dy, 20, 900)), undo), 0)
+  }
+  return <div className="p-room" style={{ height: h }}>{edit?.room && <button type="button" className="p-room-grip" onPointerDown={pull} onClick={(e) => e.stopPropagation()}>⇕ {edit.roomName}</button>}</div>
 }
 
 // A picture inside a part. img.w is its width in % of the space, img.r its width / height if it was stretched,
@@ -157,7 +198,7 @@ function buildBlocks(paper) {
   const { settings: set, assets, sections } = paper
   const h = { ...paper.header, grade: gradeLabel(paper.header.grade, set.lang) }
   const w = WORDS[set.lang]
-  const across = W - PAD * 2 - (set.noWrite ? COLUMN : 0)
+  const across = W - set.pad * 2 - (set.noWrite ? COLUMN : 0)
   const width = set.cols === 2 ? (across - GAP) / 2 : across
   const starts = startNumbers(paper)
   const out = []
@@ -221,6 +262,7 @@ function buildBlocks(paper) {
   ) : (
     <div className={'p-classic ' + set.style}>{h.school && <b className="p-school">{h.school}</b>}{h.exam && <b>{h.exam}</b>}<b>{[h.grade, subject.join(' ')].filter(Boolean).join(' – ')}</b>{h.time && <span className="p-time">{w.time}: {h.time}</span>}</div>
   ))
+  if (set.room) out.push({ id: 'room', full: true, node: <Room h={set.room} /> })
   if (set.style !== 'none' || logo) out.push({ id: 'head', full: true, node: TERM.includes(set.style) ? head : set.style === 'none' ? <div className="p-withlogo"><img src={logo} alt="" /><div /></div> : logo ? <div className="p-withlogo"><img src={logo} alt="" /><div>{head}</div></div> : head })
   if (set.name && set.style !== 'unit') out.push({ id: 'name', full: true, node: <div className="p-name"><span>{w.name}:</span><i />{set.style !== 'board' && <><span>{w.index}:</span><i className="short" /></>}</div> })
   if (h.topic) out.push({ id: 'topic', full: true, node: <div className="p-topic"><span className="p-pill">● {h.topic}</span></div> })
@@ -234,7 +276,16 @@ function buildBlocks(paper) {
 
   sections.forEach((s, si) => {
     const titled = s.type !== 'free' || s.title?.trim()
-    out.push({ id: s.id, section: s.id, keep: true, newPage: Boolean(s.newPage) || (set.cover && !si), node: titled ? <div className={'p-heading' + (hasParts(s.type) ? ' written' : '')}><b>{sectionLabel(paper, si)} <Rich>{s.title}</Rich> {!set.unit && mark(s.marks)}</b></div> : <div className={onEmpty(s) ? 'p-blank' : ''} /> })
+    const begin = out.length
+    const inside = width * ((s.box?.w || 100) / 100)
+    // The first thing of a part carries the handles for all of it.
+    const settle = () => {
+      const own = out.slice(begin)
+      const head = own[0]; const grip = titled || onEmpty(s) ? head : own.find((b) => b !== head && b.id !== s.id + 'image')
+      if (s.box) own.forEach((b) => { b.box = s.box })
+      if (grip) grip.node = <Place of={s.id} box={s.box}>{grip.node}</Place>
+    }
+    out.push({ id: s.id, section: s.id, gap: s.box?.gap, keep: true, newPage: Boolean(s.newPage) || (set.cover && !si), node: titled ? <div className={'p-heading' + (hasParts(s.type) ? ' written' : '')}><b>{sectionLabel(paper, si)} <Rich>{s.title}</Rich> {!set.unit && mark(s.marks)}</b></div> : <div className={onEmpty(s) ? 'p-blank' : ''} /> })
     const extra = (key, node, keep) => out.push({ id: s.id + key, section: s.id, keep, node })
     if (s.passage?.trim()) {
       if (s.verse) extra('passage', <div className="p-verse">{s.passage.split(/\n\s*\n/).map((v, i) => <div key={i}><Rich>{v}</Rich></div>)}</div>)
@@ -250,6 +301,7 @@ function buildBlocks(paper) {
       extra('key', <table className={'p-table p-keys ' + s.type}><thead><tr>{first.map((x, i) => <th key={i}>{x}</th>)}</tr></thead><tbody>{rest.map((r, k) => <tr key={k}>{r.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody></table>, true)
     }
     const finish = () => {
+      settle()
       if (s.space) spaceRows(s.space, set.style === 'exam' || TERM.includes(set.style)).forEach((node, i) => extra('space' + i, node))
       if (set.unit && s.marks) extra('marks', <div className="p-end">({s.marks})</div>)
     }
@@ -269,7 +321,7 @@ function buildBlocks(paper) {
       const beside = q.image && q.image.side !== 'below' && set.cols === 1 && assets[q.image.asset]
       const share = beside ? Math.min(60, q.image.w || 40) : 0
       const said = s.type === 'multi' ? [] : (q.statements || []).filter((x) => String(x).trim())
-      const chars = ((width - 30) * (1 - share / 100)) / (set.size * 0.66)
+      const chars = ((Math.min(inside, q.tp?.w || inside, q.ap?.w ? q.ap.w + 30 : inside) - 30) * (1 - share / 100)) / (set.size * 0.66)
       const parts = hasParts(s.type) ? q.parts : []
       const at = s.id + '/' + q.id
       const either = eitherLine(paper, starts[si], i, s)
@@ -383,8 +435,12 @@ function paginate(blocks, heights, cols) {
 }
 
 // One sticker, picture or line of words on a page. It can be dragged when the editor asks.
-function Decor({ d, assets, edit }) {
-  const style = { left: d.x, top: d.y, width: d.w, height: d.h || undefined, opacity: d.opacity / 100, color: d.color, transform: d.rot ? `rotate(${d.rot}deg)` : undefined }
+function Decor({ d, assets, edit, say, pad }) {
+  const shaped = ['text', 'box', 'lines', 'table'].includes(d.kind)
+  const framed = d.kind === 'text' || d.kind === 'box'
+  const style = { left: d.x, top: d.y, width: d.w, height: d.h || undefined, opacity: d.opacity / 100, color: d.color, ...(framed && { borderRadius: d.round, background: d.fill || undefined, border: d.line ? `${d.line}px ${d.dash ? 'dashed' : 'solid'} ${d.color}` : undefined }), transform: d.rot ? `rotate(${d.rot}deg)` : undefined }
+  // Catches on the middle of the paper and on the two edges of the writing.
+  const snap = (x) => { for (const at of [(W - d.w) / 2, pad, W - pad - d.w]) if (Math.abs(x - at) < 6) return Math.round(at); return x }
   // resize: true keeps the shape; 'w' or 'h' stretches a picture one way only.
   const drag = (ev, resize) => {
     if (!edit || ev.button) return
@@ -398,18 +454,20 @@ function Decor({ d, assets, edit }) {
     const move = (e) => {
       const dx = (e.clientX - from.x) / scale; const dy = (e.clientY - from.y) / scale
       const wide = Math.round(Math.min(W, Math.max(24, d.w + dx)))
-      edit.change(d.id, resize === 'w' ? { w: wide, h: tall } : resize === 'h' ? { h: Math.round(Math.min(H, Math.max(16, tall + dy))) } : resize ? { w: wide, ...(d.h && { h: Math.round((d.h * wide) / d.w) }) } : { x: Math.round(Math.min(W - 20, Math.max(20 - d.w, d.x + dx))), y: Math.round(Math.min(H - 20, Math.max(0, d.y + dy))) }, key)
+      edit.change(d.id, resize === 'w' ? { w: wide, h: tall } : resize === 'h' ? { h: Math.round(Math.min(H, Math.max(16, tall + dy))) } : resize ? (shaped && (d.size || d.kind !== 'text') ? { w: wide, h: Math.round(Math.min(H, Math.max(16, tall + dy))) } : { w: wide, ...(d.h && { h: Math.round((d.h * wide) / d.w) }) }) : { x: snap(Math.round(Math.min(W - 20, Math.max(20 - d.w, d.x + dx)))), y: Math.round(Math.min(H - 20, Math.max(0, d.y + dy))) }, key)
     }
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up) }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up)
   }
   const what = d.kind === 'image' ? (assets[d.asset] ? <img src={assets[d.asset].url} alt="" draggable={false} /> : null)
-    : d.kind === 'text' ? <span style={{ fontSize: Math.max(10, d.w / 9) }}>{d.text}</span>
+    : framed ? <span style={{ fontSize: d.size || Math.max(10, d.w / 9), fontWeight: d.light ? 400 : undefined, textAlign: d.align || undefined, padding: d.line || d.fill ? '2px 8px' : undefined }}><Rich>{say(d.text)}</Rich></span>
+    : d.kind === 'lines' ? <div className="p-dlines">{Array.from({ length: Math.min(60, Math.max(1, Math.round((d.h || 81) / 27))) }, (_, i) => <i key={i} style={{ borderBottomStyle: d.dash ? 'solid' : 'dotted' }} />)}</div>
+    : d.kind === 'table' ? <div className="p-dtable" style={{ gridTemplateColumns: `repeat(${d.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${d.rows}, minmax(0, 1fr))`, fontSize: d.size || 13 }}>{Array.from({ length: d.rows * d.cols }, (_, i) => <span key={i}><Rich>{say(d.cells[Math.floor(i / d.cols)]?.[i % d.cols] || '')}</Rich></span>)}</div>
       : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={DECOR[d.name] || DECOR.star} /></svg>
   return (
-    <div className={'p-decor ' + d.kind + (edit ? ' live' : '') + (edit?.selected === d.id ? ' on' : '')} style={style} onPointerDown={(e) => drag(e)} onClick={(e) => e.stopPropagation()}>
+    <div className={'p-decor ' + d.kind + (framed && d.h ? ' tall' : '') + (edit ? ' live' : '') + (edit?.selected === d.id ? ' on' : '')} style={style} onPointerDown={(e) => drag(e)} onClick={(e) => e.stopPropagation()}>
       {what}
-      {edit?.selected === d.id && <>{d.kind === 'image' && <><i className="p-grip e" onPointerDown={(e) => drag(e, 'w')} /><i className="p-grip s" onPointerDown={(e) => drag(e, 'h')} /></>}<i className="p-grip" onPointerDown={(e) => drag(e, true)} /></>}
+      {edit?.selected === d.id && <>{(d.kind === 'image' || shaped) && <><i className="p-grip e" onPointerDown={(e) => drag(e, 'w')} /><i className="p-grip s" onPointerDown={(e) => drag(e, 'h')} /></>}<i className="p-grip" onPointerDown={(e) => drag(e, true)} /></>}
     </div>
   )
 }
@@ -434,24 +492,25 @@ export default function PaperPages({ data, onPick, active, first, decorEdit, pag
   const w = WORDS[set.lang]
   const look = { fontSize: set.size, '--accent': /^#[0-9a-f]{6}$/i.test(set.accent) ? set.accent : '#1433c4', '--border': set.borderColor, fontFamily: FONTS[set.font] + ", 'Noto Sans Sinhala', system-ui, sans-serif" }
   useEffect(() => { onPages?.(pages.length) }, [pages.length]) // eslint-disable-line react-hooks/exhaustive-deps
-  const draw = (b) => <div key={b.id} data-section={b.section} draggable={movable && b.section ? true : undefined} onDragStart={movable && b.section ? (e) => { e.dataTransfer.setData('text/x-section', b.section); e.dataTransfer.effectAllowed = 'move' } : undefined} className={'p-block' + (active && b.q === active ? ' active' : '')} onClick={onPick && (b.section || b.id) ? () => onPick(b) : undefined}>{b.node}{b.circle && <span className="p-circle"><i />{b.circle}</span>}</div>
+  const spot = (b) => ({ ...(b.gap && { paddingTop: b.gap }), ...(b.box && { marginLeft: b.box.x + '%', width: b.box.w + '%' }) })
+  const draw = (b) => <div key={b.id} style={spot(b)} data-section={b.section} draggable={movable && b.section ? true : undefined} onDragStart={movable && b.section ? (e) => { e.dataTransfer.setData('text/x-section', b.section); e.dataTransfer.effectAllowed = 'move' } : undefined} className={'p-block' + (active && b.q === active ? ' active' : '')} onClick={onPick && (b.section || b.id) ? () => onPick(b) : undefined}>{b.node}{b.circle && <span className="p-circle"><i />{b.circle}</span>}</div>
   const column = set.noWrite && new Set(paper.sections.filter((s) => s.type === 'structured').map((s) => s.id))
   return (
     <div className={'paper-pages ' + (fancy.includes(set.style) ? 'st-' : '') + set.style + (set.unit ? ' by-unit' : '') + (set.border ? ' bd bd-' + set.border : '')} style={look} lang={set.lang}>
-      <div className="p-measure" ref={measure} aria-hidden="true">{blocks.map((b) => <div className="p-block" key={b.id} style={{ width: b.full ? W - PAD * 2 - (set.noWrite ? COLUMN : 0) : width }}>{b.node}</div>)}</div>
+      <div className="p-measure" ref={measure} aria-hidden="true">{blocks.map((b) => <div className="p-block" key={b.id} style={{ ...(b.gap && { paddingTop: b.gap }), width: b.full ? W - set.pad * 2 - (set.noWrite ? COLUMN : 0) : width * ((b.box?.w || 100) / 100) }}>{b.node}</div>)}</div>
       <PageEdit.Provider value={pageEdit || null}>{(first ? pages.slice(0, 1) : pages).map((p, i) => (
         <article className="a4" key={i} aria-label={`${i + 1} / ${pages.length}`}>
           {set.watermark && <div className="p-water" aria-hidden="true">{set.watermark}</div>}
           {set.style === 'board' ? i > 0 && <div className="p-running ruled"><span>{gradeLabel(paper.header.grade, set.lang)}</span><b>{String(i + 1).padStart(2, '0')}</b><span>{[paper.header.subject, paper.header.paperNo].filter(Boolean).join(' – ')}</span></div>
             : <div className="p-running"><b>{set.style !== 'model' && paper.header.code}</b><span>{set.style !== 'model' && (i > 0 || !['exam', 'unit', 'none', 'term'].includes(set.style)) && `- ${i + 1} -`}</span><span>{set.style === 'model' && w.page.replace('{0}', i + 1).replace('{1}', pages.length)}</span></div>}
-          {column && p.cols.some((c) => c.some((b) => column.has(b.section))) && <div className="p-nowrite">{set.lang === 'en' ? 'Do not write in this column.' : 'මේ තීරුවේ කිසිවක් නොලියන්න.'}</div>}
-          <div className={'p-frame' + (set.noWrite && !(set.cover && !i) ? ' narrow' : '')}>
+          {column && p.cols.some((c) => c.some((b) => column.has(b.section))) && <div className="p-nowrite" style={{ right: set.pad - 17 }}>{set.lang === 'en' ? 'Do not write in this column.' : 'මේ තීරුවේ කිසිවක් නොලියන්න.'}</div>}
+          <div className={'p-frame' + (set.noWrite && !(set.cover && !i) ? ' narrow' : '')} style={{ left: set.pad - 18, right: set.pad - 18 }}>
             {p.full.map(draw)}
             <div className="p-cols">{p.cols.map((c, k) => <div key={k}>{c.map(draw)}</div>)}</div>
           </div>
           {['term', 'model'].includes(set.style) && <div className="p-foot">{set.style === 'term' ? paper.header.school : [paper.header.exam, paper.header.by].filter(Boolean).join(' – ')}</div>}
           {['exam', 'term'].includes(set.style) && !scheme && i < pages.length - 1 && <div className="p-next">{w.next}</div>}
-          {paper.decor.filter((d) => Math.min(d.page, pages.length - 1) === i).map((d) => <Decor key={d.id} d={d} assets={paper.assets} edit={decorEdit} />)}
+          {paper.decor.filter((d) => d.every || Math.min(d.page, pages.length - 1) === i).map((d) => <Decor key={d.id} d={d} pad={set.pad} assets={paper.assets} edit={decorEdit} say={(text) => fillHead(text, paper, { page: i + 1, pages: pages.length, names: decorEdit?.names })} />)}
           {free && <span className="p-brand">RawDesign</span>}
         </article>
       ))}</PageEdit.Provider>

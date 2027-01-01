@@ -10,6 +10,7 @@ import mongoose from 'mongoose'
 import { RATIOS } from './ai.js'
 import { bankRoutes } from './bank.js'
 import { paperToDocx } from './docx.js'
+import { open, pack, unpack } from './pack.js'
 import { Activity, Doc, RequestLog, Setting, Upload, User } from './models.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -49,6 +50,8 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
   app.use('/api/questions', express.json({ limit: '10mb' }))
   app.use(['/api/uploads', '/api/ai'], express.json({ limit: '6mb' }))
   app.use(express.json({ limit: '1mb' }))
+  // A request without a body, or with something else in its place, is treated as an empty one.
+  app.use('/api', (req, res, next) => { if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) req.body = {}; next() })
 
   // Changes, downloads and failures are noted: who, what, how it went. Never what was sent.
   app.use('/api', (req, res, next) => {
@@ -58,6 +61,8 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
     res.json = (body) => { res.locals.error = body?.error; return send(body) }
     res.on('finish', () => {
       const word = full.endsWith('/docx') ? 'exports' : full.split('/')[2]
+      // The editor saves by itself every few seconds: noting each of those would outgrow the work itself.
+      if (req.method === 'PUT' && word === 'docs' && res.statusCode < 400) return
       if (word === 'public' || (req.method === 'GET' && res.statusCode < 400 && !full.endsWith('/docx'))) return
       RequestLog.create({
         user: req.user?._id, email: (req.user?.email || str(req.body?.email).trim().toLowerCase()).slice(0, 120),
@@ -107,7 +112,7 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
   const auth = wrap(async (req, res, next) => {
     let claim
     try { claim = jwt.verify(str(req.headers.authorization).replace(/^Bearer /, ''), jwtSecret) } catch { return fail(res, 401, 'නැවත login වන්න.') }
-    req.user = await User.findById(claim.sub)
+    req.user = await User.findById(claim.sub, '-brand.logo') // the logo is large and only the brand kit needs it
     if (!req.user) return fail(res, 401, 'නැවත login වන්න.')
     // A sign-in from before the password was changed no longer counts.
     if (req.user.passwordChangedAt && claim.iat < Math.floor(new Date(req.user.passwordChangedAt) / 1000)) return fail(res, 401, 'නැවත login වන්න.')
@@ -127,7 +132,7 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
     })
   }))
 
-  const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false })
+  const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'වැඩි වාර ගණනක් try කළා. විනාඩි 15කින් ආයෙත් බලන්න.' } })
 
   app.post('/api/auth/register', authLimiter, unless('register'), wrap(async (req, res) => {
     const name = str(req.body.name).trim()
@@ -185,40 +190,41 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
 
   // Brand kit (Pro)
   const brandView = (u) => ({ colors: u.brand?.colors || [], logo: u.brand?.logo || '' })
-  app.get('/api/brand', auth, (req, res) => res.json(brandView(req.user)))
+  app.get('/api/brand', auth, wrap(async (req, res) => res.json(brandView(await User.findById(req.user._id, 'brand')))))
   app.put('/api/brand', auth, wrap(async (req, res) => {
     if (!isPro(req.user)) return fail(res, 402, 'Brand kit එක Pro plan එකට අයිති දෙයක්.')
     const { colors, logo } = req.body
     if (!Array.isArray(colors) || colors.length > 12 || !colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))) return fail(res, 400, 'වැරදි පාට.')
     if (logo && !isImage(logo, 600000)) return fail(res, 400, 'Logo එක ලොකු වැඩියි.')
-    req.user.brand = { colors, logo: str(logo) }
-    await req.user.save()
-    res.json(brandView(req.user))
+    const brand = { colors, logo: str(logo) }
+    await User.updateOne({ _id: req.user._id }, { brand })
+    res.json(brandView({ brand }))
   }))
 
   const mine = (req) => (mongoose.isValidObjectId(req.params.id) ? { _id: req.params.id, owner: req.user._id } : { _id: null })
 
   app.get('/api/docs', auth, wrap(async (req, res) => {
-    const list = await Doc.find({ owner: req.user._id }, 'type title folder thumb updatedAt').sort({ updatedAt: -1 }).limit(200)
+    const list = await Doc.find({ owner: req.user._id }, 'type title template folder thumb updatedAt').sort({ updatedAt: -1 }).limit(200)
     res.json(list)
   }))
   app.post('/api/docs', auth, wrap(async (req, res) => {
     const { type, title, data, thumb } = req.body
+    const template = req.body.template === true && type === 'paper'
     if (!['paper', 'cover', 'post', 'design'].includes(type) || !data || typeof data !== 'object') return fail(res, 400, 'වැරදි දත්ත.')
     if ((await Doc.countDocuments({ owner: req.user._id })) >= 200) return fail(res, 400, 'Save කළ හැක්කේ 200ක් පමණයි. පරණ ඒවා මකන්න.')
-    const doc = await Doc.create({ owner: req.user._id, type, title: str(title).slice(0, 160), data, thumb: thumbOf(thumb) })
-    log(req.user, 'save', type)
-    res.status(201).json(doc)
+    const doc = await Doc.create({ owner: req.user._id, type, title: str(title).slice(0, 160), data: await pack(data), template, thumb: thumbOf(thumb) })
+    log(req.user, 'save', template ? 'template' : type)
+    res.status(201).json({ _id: doc._id, type, title: doc.title, template })
   }))
   app.get('/api/docs/:id', auth, wrap(async (req, res) => {
     const doc = await Doc.findOne(mine(req))
-    return doc ? res.json(doc) : fail(res, 404, 'හමු නොවුණි.')
+    return doc ? res.json(await open(doc)) : fail(res, 404, 'හමු නොවුණි.')
   }))
   app.put('/api/docs/:id', auth, wrap(async (req, res) => {
     const { title, data, thumb } = req.body
     if (!data || typeof data !== 'object') return fail(res, 400, 'වැරදි දත්ත.')
-    const doc = await Doc.findOneAndUpdate(mine(req), { title: str(title).slice(0, 160), data, thumb: thumbOf(thumb) }, { new: true })
-    return doc ? res.json(doc) : fail(res, 404, 'හමු නොවුණි.')
+    const doc = await Doc.findOneAndUpdate(mine(req), { title: str(title).slice(0, 160), data: await pack(data), thumb: thumbOf(thumb) }, { new: true, projection: 'title' })
+    return doc ? res.json({ _id: doc._id, title: doc.title }) : fail(res, 404, 'හමු නොවුණි.')
   }))
   // Renaming and putting into a folder, without sending the whole document.
   app.patch('/api/docs/:id', auth, wrap(async (req, res) => {
@@ -226,7 +232,7 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
     if (typeof req.body.title === 'string') change.title = req.body.title.trim().slice(0, 160)
     if (typeof req.body.folder === 'string') change.folder = req.body.folder.trim().slice(0, 40)
     if (!Object.keys(change).length) return fail(res, 400, 'වැරදි දත්ත.')
-    const doc = await Doc.findOneAndUpdate(mine(req), change, { new: true })
+    const doc = await Doc.findOneAndUpdate(mine(req), change, { new: true, projection: 'title folder' })
     return doc ? res.json({ _id: doc._id, title: doc.title, folder: doc.folder }) : fail(res, 404, 'හමු නොවුණි.')
   }))
   app.delete('/api/docs/:id', auth, wrap(async (req, res) => {
@@ -244,13 +250,13 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
     const [w, h] = [Number(req.body.w), Number(req.body.h)]
     if (!isImage(url, 4000000) || !(w > 0 && w <= 8000) || !(h > 0 && h <= 8000)) return fail(res, 400, 'වැරදි දත්ත.')
     if ((await Upload.countDocuments({ owner: req.user._id })) >= 60) return fail(res, 400, 'Uploads 60ක් පිරිලා. පරණ ඒවා මකන්න.')
-    const u = await Upload.create({ owner: req.user._id, name: str(name).slice(0, 120), url, thumb: thumbOf(thumb), w, h })
+    const u = await Upload.create({ owner: req.user._id, name: str(name).slice(0, 120), url: await pack(url), thumb: thumbOf(thumb), w, h })
     log(req.user, 'upload')
     res.status(201).json({ _id: u._id, name: u.name, thumb: u.thumb, w, h })
   }))
   app.get('/api/uploads/:id', auth, wrap(async (req, res) => {
     const u = await Upload.findOne(mine(req))
-    return u ? res.json({ url: u.url, w: u.w, h: u.h }) : fail(res, 404, 'හමු නොවුණි.')
+    return u ? res.json({ url: await unpack(u.url), w: u.w, h: u.h }) : fail(res, 404, 'හමු නොවුණි.')
   }))
   app.delete('/api/uploads/:id', auth, wrap(async (req, res) => {
     const r = await Upload.deleteOne(mine(req))
@@ -301,7 +307,7 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
     if (!doc || doc.type !== 'paper') return fail(res, 404, 'හමු නොවුණි.')
     if (!isPro(req.user)) return fail(res, 402, 'Word download එක Pro plan එකට අයිති දෙයක්.')
     const scheme = req.query.part === 'scheme'
-    const buffer = await paperToDocx(doc.data, scheme, str(req.query.size)) // build first so a failure costs nothing
+    const buffer = await paperToDocx(await unpack(doc.data), scheme, str(req.query.size)) // build first so a failure costs nothing
     if (!(await consume(req.user))) return fail(res, 402, limitMessage)
     log(req.user, 'download', scheme ? 'Word marking scheme' : 'Word')
     res.set({
@@ -313,7 +319,9 @@ export function createApp({ jwtSecret, freeLimit = 3, makeImage = null, aiFree =
   app.use('/api', (req, res) => fail(res, 404, 'Not found'))
 
   const dist = path.join(here, '../client/dist')
-  if (fs.existsSync(dist)) app.use(express.static(dist))
+  // Built files carry a hash in their name, so a browser may keep them for good. The page itself is always asked for.
+  app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }))
+  if (fs.existsSync(dist)) app.use(express.static(dist, { setHeaders: (res, file) => file.endsWith('.html') && res.set('Cache-Control', 'no-cache') }))
 
   app.use((err, req, res, next) => {
     if (err.type === 'entity.too.large') return fail(res, 413, 'File එක ලොකු වැඩියි. කුඩා photo එකක් දාන්න.')

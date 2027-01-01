@@ -2,7 +2,7 @@ import {
   AlignmentType, BorderStyle, Document, Footer, HeightRule, ImageRun, Math as Equation, MathFraction, MathRadical, MathRun, MathSubScript, MathSuperScript,
   Packer, PageBreak, PageNumber, Paragraph, SectionType, ShadingType, TabStopType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType,
 } from 'docx'
-import { WORDS, schemePaper, schemeRows, questionLabel, sectionLabel, wordList, lineCount, normalizePaper, optionColumns, partLabel, shuffledAnswers, startNumbers, statementLabel, subLabel } from '../shared/paper.js'
+import { fillHead, WORDS, schemePaper, schemeRows, questionLabel, sectionLabel, wordList, lineCount, normalizePaper, optionColumns, partLabel, shuffledAnswers, startNumbers, statementLabel, subLabel } from '../shared/paper.js'
 import { parseRich, plain } from '../shared/rich.js'
 import { KEYS, gradeLabel, PAIR_HEAD, itemLabel, responseLabel } from '../shared/paper.js'
 import { TERM, coverParts, eitherLine } from '../shared/paper.js'
@@ -127,6 +127,20 @@ export async function paperToDocx(data, scheme = false, size = 'A4') {
     if (h.exam) top.push(para([run(h.exam, { bold: true, size: 28 })], center))
     top.push(para([run([h.grade, subject].filter(Boolean).join(' – '), { bold: true })], center))
     if (h.time) top.push(para([run(`${words.time}: ${h.time}`)], { alignment: AlignmentType.RIGHT }))
+  }
+  // A heading made of boxes: what stands side by side on the page goes into one row, in the same order.
+  if (set.room) {
+    const heads = paper.decor.filter((d) => !d.page && d.y < 50 + set.room && (d.kind === 'image' ? assets[d.asset] : ['text', 'box'].includes(d.kind) && fillHead(d.text, paper).trim())).sort((a, b) => a.y - b.y)
+    const rows = []
+    for (const d of heads) { const r = rows.at(-1); if (r && d.y < r.y + 14) r.list.push(d); else rows.push({ y: d.y, list: [d] }) }
+    for (const { list } of rows) {
+      list.sort((a, b) => a.x - b.x)
+      const all = list.reduce((n, d) => n + d.w, 0)
+      const wide = list.length > 1 ? list.map((d) => Math.round((full * d.w) / all)) : [full]
+      const inside = (d, w) => (d.kind === 'image' ? picture({ asset: d.asset, w: Math.min(100, Math.round((d.w / 678) * 100 * (full / w))) }, w, center) : fillHead(d.text, paper).split('\n').map((t) => para([run(t, { bold: !d.light, size: Math.round((d.size || 14) * 1.5) })], { alignment: { left: AlignmentType.LEFT, right: AlignmentType.RIGHT }[d.align] || AlignmentType.CENTER })))
+      if (list.length > 1 || list[0].line) top.push(table(wide, [list.map((d, i) => cell(inside(d, wide[i]), wide[i], d.line ? solid : none, { verticalAlign: VerticalAlign.CENTER }))]), para([]))
+      else top.push(...inside(list[0], full))
+    }
   }
   if (set.name) top.push(para([run(`${words.name}: ${'.'.repeat(50)}   ${words.index}: ${'.'.repeat(24)}`)]))
   if (h.topic) top.push(para([run(h.topic, { bold: true, size: 28 })], center))

@@ -3,7 +3,7 @@
 import { lang } from './i18n.js'
 
 const L = (si, en) => (lang === 'en' ? en : si)
-export const UPDATED = '2026-12-29'
+export const UPDATED = '2027-01-01'
 export const REFUND_DAYS = 7
 export const REFUND_REPLY_DAYS = 3
 export const TRIAL_DAYS = 7
@@ -19,6 +19,8 @@ export const FAQ = [
   [L('ප්‍රශ්න පත්‍රයකට පිටු කීයක් දාන්න පුළුවන්ද?', 'How many pages can a paper have?'), L('ඕන තරම්. ප්‍රශ්න වැඩි වෙද්දී පිටු ඉබේම හැදෙනවා. "+ අලුත් පිටුවක්" එබුවම හිස් පිටුවකුත් ගන්න පුළුවන්.', 'As many as you need. Pages are added as your questions grow, and “+ New page” gives you an empty one.')],
   [L('හදපු paper එක Word වලින් වෙනස් කරන්න පුළුවන්ද?', 'Can I change a paper in Word?'), L('ඔව්. Word file එකක් විදිහට download කරන්න පුළුවන්. හැබැයි පිටුවේ දාන සරසිලි, අකුරු වර්ගය සහ සමහර header design Word එකේ ඒ විදිහටම එන්නේ නැහැ. ඒවා ඕන නම් PDF ගන්න.', 'Yes, you can download a Word file. Decorations, the chosen font and some header designs do not carry over to Word; use PDF to keep them.')],
   [L('Marking scheme එකකුත් හදන්න පුළුවන්ද?', 'Can I make a marking scheme too?'), L('ඔව්. Paper එකේ “පිළිතුරු” tab එකේ පිළිතුරු සහ ලකුණු බෙදීම ලියද්දී marking scheme එක ඉබේම හැදෙනවා. හදන එකයි බලන එකයි නොමිලේ; PDF හෝ Word විදිහට download කරන්න Pro plan එක ඕන.', 'Yes. Write the answers and marks in the “Marking” tab of a paper and the scheme makes itself. Writing and viewing it is free; downloading it as PDF or Word needs the Pro plan.')],
+  [L('පරණ Word / PDF paper එකකින් අලුත් එකක් හදන්න පුළුවන්ද?', 'Can I make a new paper from an old Word or PDF file?'), L('ඔව්. “Word / PDF upload” ඔබලා file එක දාන්න. ප්‍රශ්න, පිළිතුරු, පින්තූර වෙන් වෙලා එනවා. දාන්න කලින් කියවලා බලන්න. Scan කරපු (photo) PDF එකක අකුරු කියවන්න බැහැ. File එක ඔබේ browser එකේම කියවනවා, අපේ server එකේ save වෙන්නේ නැහැ.', 'Yes. Press “Word / PDF upload” and choose the file. The questions, answers and pictures come in separated; read them through before you use them. Text in a scanned (photo) PDF cannot be read. The file is read in your own browser and is not saved on our server.')],
+  [L('Word එකක් PDF කරන්න, PDF එකක් Word කරන්න පුළුවන්ද?', 'Can I turn Word into PDF, and PDF into Word?'), L('ඔව්, “Word ↔ PDF” එකෙන්. එක file එකක් එක download එකක් විදිහට ගණන් වෙනවා. වෙනස් කරන්න පුළුවන් Word එකේ වගු සහ පිටුවේ හැඩය ටිකක් වෙනස් වෙනවා.', 'Yes, under “Word ↔ PDF”. Each file counts as one download. In an editable Word file, tables and the page layout will differ a little.')],
   [L('ප්‍රශ්න බැංකුව කියන්නේ මොකක්ද?', 'What is the question bank?'), L('ඔබේ ප්‍රශ්න විෂය, ශ්‍රේණිය, පාඩම අනුව තියාගන්න තැනක්. පස්සේ ඒවා තෝරලා අලුත් paper එකක් හදන්න පුළුවන්. ඔබේ ප්‍රශ්න වෙන ගුරුවරුන්ට පේන්නේ නැහැ. නොමිලේ ප්‍රශ්න 50යි, Pro එකේ 2000යි.', 'A place to keep your own questions by subject, grade and lesson, and to choose from when making a new paper. Other teachers cannot see them. 50 questions on the free plan, 2000 on Pro.')],
   [L('AI එකකින් ප්‍රශ්න ගන්න පුළුවන්ද?', 'Can I use an AI for questions?'), L('ඔව්. දැනටමත් ගත්ත text එකක් තියෙනවා නම් “Text එක paste කරන්න” ඔබලා දාන්න. නැත්නම් “AI එකෙන් ප්‍රශ්න ගන්න” ඔබලා ඕන දේ තේරුවම request එකක් හැදෙනවා. ඒක ChatGPT, Gemini වගේ එකකට දාලා, ලැබෙන උත්තරය මෙතන paste කරන්න. Paper එකයි marking scheme එකයි හැදෙනවා. AI එකට වරදින්න පුළුවන් නිසා ඔක්කොම බලන්න.', 'Yes. If you already have the text, press “Paste the text”. If not, press “Get questions from an AI”, choose what you need and a request is written for you. Give it to ChatGPT or Gemini and paste the answer back here to get the paper and its marking scheme. An AI can be wrong, so check everything.')],
   [L('මගේ photo එක සහ logo එක දාන්න පුළුවන්ද?', 'Can I add my photo and logo?'), L('ඔව්. Design වලට photo upload කරලා කපන්න, filter දාන්න පුළුවන්. ප්‍රශ්න පත්‍රවලට ආයතනයේ logo එක Design tab එකෙන් දාන්න.', 'Yes. Upload a photo to a design, then crop it or add a filter. Add your institute logo to a paper from the Design tab.')],
@@ -48,6 +50,7 @@ export const TEXT = {
       L('“ප්‍රශ්න පත්‍ර” ඔබලා ශ්‍රේණිය, විෂය සහ template එකක් තෝරන්න.', 'Open “Papers” and choose a grade, subject and template.'),
       L('“මුල් කොටස” tab එකේ පාසල, විභාගය, කාලය ලියන්න.', 'Fill in the school, exam and time in the header tab.'),
       L('“ප්‍රශ්න” tab එකේ ප්‍රශ්න ලියන්න. Word වලින් copy කරලා එක පාර paste කරන්නත් පුළුවන්.', 'Write questions in the questions tab, or paste many at once from Word.'),
+      L('පරණ paper එකක් තියෙනවා නම් “Word / PDF upload” එකෙන් දාන්න. බැංකුවේ ප්‍රශ්න තියෙනවා නම් “ඉබේ හැදෙන paper” එකෙන් ශ්‍රේණිය, පාඩම, ගණන දෙන්න විතරයි.', 'If you have an old paper, bring it in with “Word / PDF upload”. If your bank has questions, “Automatic paper” only needs the grade, lesson and how many.'),
       L('“පිළිතුරු” tab එකේ පිළිතුරු ලියන්න. Marking scheme එක ඉබේම හැදෙනවා.', 'Write the answers in the “Marking” tab. The marking scheme makes itself.'),
       L('“බැංකුව” tab එකෙන් ප්‍රශ්න save කරගන්න, පරණ ප්‍රශ්න ආයෙත් ගන්න.', 'Save questions, and bring back old ones, in the “Bank” tab.'),
       L('“Design” tab එකේ header විලාසය, පාට, රාමුව, අකුරු සහ logo තෝරන්න.', 'Choose the header style, colour, border, font and logo in the Design tab.'),
@@ -66,6 +69,7 @@ export const TEXT = {
       L('ඔබ save කරන designs සහ ප්‍රශ්න පත්‍ර, ඒවායේ අකුරු සහ පින්තූර.', 'The designs and papers you save, with their text and pictures.'),
       L('ඔබ මතක තියාගන්න කියපු පන්තියේ නම, විෂය, ශ්‍රේණිය සහ paper design එක. ප්‍රශ්න බැංකුවේ ඔබ දාන ප්‍රශ්න.', 'The class name, subject, grade and paper design you ask us to remember, and the questions in your question bank.'),
       L('ඔබ upload කරන පින්තූර, brand kit එකේ පාට සහ logo.', 'Pictures you upload, and the colours and logo in your brand kit.'),
+      L('ප්‍රශ්න ගන්න හෝ convert කරන්න දෙන Word / PDF files අපි තියාගන්නේ නැහැ. ඒවා ඔබේ browser එකේම කියවනවා. ඒවායින් ඔබ paper එකට ගත්ත ප්‍රශ්න සහ පින්තූර විතරක් save වෙනවා.', 'We do not keep the Word and PDF files you give for questions or for converting. They are read in your own browser; only the questions and pictures you take into a paper are saved.'),
       L('මාසෙට කරපු downloads සහ AI පින්තූර ගණන, සහ Pro කල් ඉවර වෙන දිනය.', 'Your monthly download and AI picture counts, and when Pro ends.'),
       L('අන්තිමට site එක විවෘත කරපු වෙලාව. දැනට කී දෙනෙක් පාවිච්චි කරනවද කියලා බලන්න.', 'When you last had the site open, so we can see how many people are using it.'),
       L('ක්‍රියාකාරකම් සටහනක්: register, login, save, delete, upload, download සහ AI පින්තූර හදපු වෙලාව. මාස 12කින් ඉබේම මැකෙනවා.', 'An activity log: when you registered, signed in, saved, deleted, uploaded, downloaded or made an AI picture. It is deleted after 12 months.'),

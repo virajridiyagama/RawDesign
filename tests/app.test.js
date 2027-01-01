@@ -72,7 +72,8 @@ test('accounts, ownership, quota, Word export and Pro', async () => {
   const design = { v: 1, w: 10, h: 10, pages: [], assets: { p: 'x'.repeat(4e6) } }
   const thumb = 'data:image/jpeg;base64,AAAA'
   assert.equal((await call('/docs', { method: 'POST', token: a.token, body: { type: 'design', title: 'd', data: design, thumb } })).status, 201)
-  assert.equal((await call('/docs', { method: 'POST', token: a.token, body: { type: 'design', title: 'bad', data: {}, thumb: 'javascript:alert(1)' } })).body.thumb, '')
+  assert.equal((await call('/docs', { method: 'POST', token: a.token, body: { type: 'design', title: 'bad', data: {}, thumb: 'javascript:alert(1)' } })).status, 201)
+  assert.equal((await call('/docs', { token: a.token })).body.find((d) => d.title === 'bad').thumb, '')
   assert.equal((await call('/docs', { token: a.token })).body.find((d) => d.title === 'd').thumb, thumb)
   const brand = { colors: ['#12355b'], logo: thumb }
   assert.equal((await call('/brand', { method: 'PUT', token: a.token, body: brand })).status, 402)

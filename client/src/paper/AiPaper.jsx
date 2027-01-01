@@ -1,10 +1,13 @@
 import { tr } from '../i18n.js'
 import { useMemo, useState } from 'react'
-import { SECTION_TYPES, gradeLabel } from '../../../shared/paper.js'
+import { SECTION_TYPES, gradeLabel, uid } from '../../../shared/paper.js'
 import { KINDS, aiRequest, readPaper } from '../../../shared/reader.js'
 import SInput from '../SInput.jsx'
 import Preview from './Preview.jsx'
 import { textFrom } from '../pasteText.js'
+import { placePictures } from '../../../shared/flow.js'
+import FilePick from '../files/FilePick.jsx'
+import { fileForQuestions, sayError, shrinkPicture } from '../files/open.js'
 
 const SITES = [['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/app'], ['Claude', 'https://claude.ai/new']]
 const EXAMPLE = '1. ජලයේ සූත්‍රය කුමක්ද?\n(1) $CO_2$\n(2) $H_2O$\n(3) $O_2$\nපිළිතුර: 2\n\n2. ප්‍රභාසංස්ලේෂණය යනු කුමක්ද? [5]\nපිළිතුර: ශාක ආලෝකයෙන් ආහාර නිපදවීම'
@@ -16,12 +19,16 @@ async function copyText(text) {
 
 // The teacher takes the ready request to a free AI, brings the answer back, and it becomes a paper with its marking scheme.
 export default function AiPaper({ lang, start, inside, first = 'paste', given = '', close, onDone, doneLabel }) {
-  const [mode, setMode] = useState(first)
+  const [mode, setMode] = useState(first === 'file' ? 'paste' : first)
   const [f, setF] = useState({ school: start?.school || '', subject: start?.subject || '', grade: start?.grade || '', topic: start?.topic || '', lang: start?.lang || lang, level: 'mixed', options: 4 })
   const [counts, setCounts] = useState({ mcq: 10, short: 0, structured: 2, essay: 0, blank: 0, tf: 0 })
   const [copied, setCopied] = useState('')
   const [text, setText] = useState(given)
   const [blocked, setBlocked] = useState(false)
+  const [file, setFile] = useState(null) // what a Word or PDF file gave: { name, list, ... }
+  const [busy, setBusy] = useState('')
+  const [fileError, setFileError] = useState('')
+  const [keep, setKeep] = useState(false)
   const request = useMemo(() => aiRequest({ ...f, mode, counts }), [f, mode, counts])
   // Text brought from elsewhere keeps the language it was in.
   const language = mode !== 'new' && text.trim() ? (/[\u0D80-\u0DFF]/.test(text) ? 'si' : 'en') : f.lang
@@ -38,7 +45,21 @@ export default function AiPaper({ lang, start, inside, first = 'paste', given = 
   const set = (k) => (v) => setF({ ...f, [k]: v })
   const change = (fn) => (v) => { setCopied(''); fn(v) }
   const copy = async () => setCopied(await copyText(request) ? 'yes' : 'no')
-  const done = (e) => { e.preventDefault(); if (all.length) onDone({ ...got, sections, header: { topic: f.topic, ...got.header, subject: f.subject || got.header.subject || '', grade: gradeLabel(f.grade || got.header.grade, medium), ...(f.school && { school: f.school }) } }, medium) }
+  const bring = async (f) => {
+    if (text.trim() && !window.confirm(tr('දැනට තියෙන text එක වෙනුවට file එක දාන්නද?'))) return
+    setBusy(tr('කියවනවා…')); setFileError(''); setFile(null); setEdited(null)
+    try { const x = await fileForQuestions(f, (n, count) => setBusy(tr('පිටුව {0} / {1}…', n, count))); setText(x.text); setFile({ ...x, name: f.name }) } catch (e) { setFileError(sayError(e)) }
+    setBusy('')
+  }
+  const done = async (e) => { e.preventDefault(); if (!all.length || busy) return
+    let sections = edited?.now.sections || got.sections; const assets = {}
+    if (file?.list.length) {
+      setBusy(tr('පින්තූර දානවා…'))
+      const used = new Set([...JSON.stringify(sections).matchAll(/\[Picture (\d+)\]/g)].map((m) => Number(m[1]))); const ready = new Map()
+      for (const n of used) { const p = file.list[n - 1] && await shrinkPicture(file.list[n - 1]); if (p) { const id = uid(); assets[id] = p; ready.set(n, { asset: id, w: Math.max(15, Math.min(70, Math.round(p.w / 9))) }) } }
+      sections = placePictures(sections, (n) => ready.get(n)); setBusy('')
+    }
+    onDone({ ...got, sections, assets, keep, header: { topic: f.topic, ...got.header, subject: f.subject || got.header.subject || '', grade: gradeLabel(f.grade || got.header.grade, medium), ...(f.school && { school: f.school }) } }, medium) }
   const putIn = (value, box) => setText((now) => (box ? now.slice(0, box.selectionStart) + value + now.slice(box.selectionEnd) : value))
   const fromClipboard = async () => {
     try {
@@ -88,8 +109,15 @@ export default function AiPaper({ lang, start, inside, first = 'paste', given = 
       </>}
 
       <h3>{mode !== 'paste' && <span>3</span>}{mode === 'paste' ? tr('ප්‍රශ්න ටික මෙතන paste කරන්න') : tr('AI එක දුන්න උත්තරය මෙතන paste කරන්න')}</h3>
+      {mode !== 'new' && <FilePick onFile={bring} busy={busy} title={file ? file.name : tr('Word / PDF file එකක් දාන්න')} />}
+      {fileError && <p className="error" role="alert">{fileError}</p>}
+      {file && <div className="file-notes" role="status">
+        {file.scans > 0 && <p className="announce warn">{tr('මේ PDF එකේ පිටු {0}ක් scan කරපු photo. ඒවායේ අකුරු කියවන්න බැහැ.', file.scans)} <button type="button" onClick={() => setMode('scan')}>{tr('නොමිලේ AI එකකින් type කරවන්න')}</button></p>}
+        {file.broken && <p className="announce warn">{tr('මේ PDF එකේ සිංහල අකුරු හරියට save වෙලා නැහැ. සමහර වචන වැරදි වෙන්න පුළුවන්, කියවලා බලන්න.')}</p>}
+        <p className="note">{[file.fm && tr('FM අකුරු Unicode කළා'), file.list.length > 0 && tr('පින්තූර {0}ක් හම්බුණා. [Picture 1] වගේ තියෙන තැන්වලට ඒවා වැටෙනවා.', file.list.length), file.skipped > 0 && tr('පින්තූර / හැඩ {0}ක් ගන්න බැරි වුණා. ඒවා ඔබ දාන්න ඕන.', file.skipped), file.cut && tr('මුල් පිටු {0} විතරයි ගත්තේ.', file.pages)].filter(Boolean).join(' · ')}</p>
+      </div>}
       {mode === 'paste' && !text && <p className="note">{tr('ChatGPT, Gemini, Word වගේ ඕන තැනකින් copy කරපු text එකක් දාන්න. ප්‍රශ්න, පිළිතුරු, ලකුණු app එක වෙන් කරගන්නවා.')}</p>}
-      <div className="paste-box"><textarea rows={all.length ? 5 : mode === 'paste' ? 11 : 7} readOnly={Boolean(edited)} autoFocus={mode === 'paste'} value={text} onChange={(e) => setText(e.target.value)} onPaste={(e) => { if (edited) return; const got = textFrom(e.clipboardData); if (got && got !== e.clipboardData.getData('text/plain')) { e.preventDefault(); putIn(got, e.target) } }} aria-label={tr('ප්‍රශ්න තියෙන text එක')} placeholder={EXAMPLE} />
+      <div className="paste-box"><textarea rows={all.length ? 5 : mode === 'paste' ? 11 : 7} readOnly={Boolean(edited)} autoFocus={mode === 'paste' && first !== 'file'} value={text} onChange={(e) => setText(e.target.value)} onPaste={(e) => { if (edited) return; const got = textFrom(e.clipboardData); if (got && got !== e.clipboardData.getData('text/plain')) { e.preventDefault(); putIn(got, e.target) } }} aria-label={tr('ප්‍රශ්න තියෙන text එක')} placeholder={EXAMPLE} />
         {!text && <button type="button" className="primary" onClick={fromClipboard}>{tr('Paste කරන්න')}</button>}</div>
       {edited && <p className="note">{tr('ලැයිස්තුව වෙනස් කරපු නිසා text එක lock වෙලා.')} <button type="button" onClick={unlock}>{tr('Text එක වෙනස් කරන්න')}</button></p>}
       {blocked && !text && <p className="note" role="status">{tr('Browser එක ඉඩ දුන්නේ නැහැ. කොටුව ඔබලා Ctrl + V ඔබන්න. Phone එකේ නම් තද කරලා ඉඳලා Paste තෝරන්න.')}</p>}
@@ -103,8 +131,9 @@ export default function AiPaper({ lang, start, inside, first = 'paste', given = 
         <label>{tr('පාසල / ආයතනය')}<SInput value={f.school} maxLength={160} onChange={set('school')} /></label>
         {mode !== 'new' && <><label>{tr('විෂය')}<SInput value={f.subject || got.header.subject || ''} maxLength={120} onChange={set('subject')} /></label><label>{tr('ශ්‍රේණිය')}<SInput value={f.grade || got.header.grade || ''} maxLength={60} onChange={set('grade')} /></label></>}
       </div>}
+      {all.length > 0 && !inside && <div className="keep-row"><label className="check"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> {tr('මේ ප්‍රශ්න බැංකුවටත් දාන්න')}</label>{keep && <label>{tr('පාඩම / මාතෘකාව')}<SInput value={f.topic} maxLength={120} onChange={set('topic')} /></label>}</div>}
       {(all.length > 0 || mode !== 'paste') && <p className="ai-care">{tr('AI එකට වරදින්න පුළුවන්. පන්තියට දෙන්න කලින් ප්‍රශ්න සහ පිළිතුරු ඔක්කොම බලන්න.')}</p>}
-      <div className="pv-foot"><button className="gold" disabled={!all.length}>{doneLabel}{all.length > 0 && ' (' + tr('ප්‍රශ්න {0}', all.length) + ')'}</button></div>
+      <div className="pv-foot"><button className="gold" disabled={!all.length || Boolean(busy)}>{doneLabel}{all.length > 0 && ' (' + tr('ප්‍රශ්න {0}', all.length) + ')'}</button></div>
     </form></div>
   )
 }

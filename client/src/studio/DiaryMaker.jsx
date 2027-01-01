@@ -63,7 +63,7 @@ export default function DiaryMaker({ user, onDone, onError }) {
     try { set({ photo: (await shrinkFile(f)).url, zoom: 1, fy: 30 }); addToLibrary(f).catch(() => {}); if (cover === 'plain') setCover('royal') } catch (e) { onError(e.message) }
     setBusy(false)
   }
-  const field = (k, label, hint) => <label>{label}<SInput maxLength={60} placeholder={hint} value={o[k]} onChange={(e) => set({ [k]: e.target.value })} /></label>
+  const field = (k, label, hint) => <label>{label}<SInput maxLength={60} placeholder={hint} value={o[k]} onChange={(v) => set({ [k]: v })} /></label>
   const flip = (by) => setAt((n) => Math.max(0, Math.min(design.pages.length - 1, Math.min(n, design.pages.length - 1) + by)))
 
   return (

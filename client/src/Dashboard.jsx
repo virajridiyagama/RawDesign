@@ -2,8 +2,9 @@ import { tr } from './i18n.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api.js'
 import PaperPages from './paper/PaperPages.jsx'
-import { addFromBank, newBlank, newPaper } from '../../shared/paper.js'
-import Bank from './Bank.jsx'
+import { addFromBank, bankItems, newBlank, newPaper, normalizePaper } from '../../shared/paper.js'
+import Bank, { saveToBank } from './Bank.jsx'
+import AutoPaper from './paper/AutoPaper.jsx'
 import AiPaper from './paper/AiPaper.jsx'
 import { textFrom } from './pasteText.js'
 import Tutorial from './Tutorial.jsx'
@@ -11,6 +12,7 @@ import { readPaper } from '../../shared/reader.js'
 import { GRADES, GROUPS, STARTERS, SUBJECTS, fromStarter } from './paper/starters.js'
 import AiImage from './AiImage.jsx'
 import ProjectsPanel from './Projects.jsx'
+import MyTemplates from './MyTemplates.jsx'
 import QuickIcon from './QuickIcon.jsx'
 import { LibraryGrid, UploadButton } from './Library.jsx'
 import { PRESETS } from './studio/model.js'
@@ -28,7 +30,7 @@ function QuickStart({ go, createBlank, createDocument }) {
   const [more, setMore] = useState({ left: false, right: false })
   const row = useRef(null)
   const ok = custom && [custom.w, custom.h].every((n) => n >= 200 && n <= 3000)
-  const measure = () => { const e = row.current; setMore({ left: e.scrollLeft > 4, right: e.scrollLeft + e.clientWidth < e.scrollWidth - 4 }) }
+  const measure = () => { const e = row.current; if (e) setMore({ left: e.scrollLeft > 4, right: e.scrollLeft + e.clientWidth < e.scrollWidth - 4 }) }
   useEffect(() => {
     const ro = new ResizeObserver(measure)
     ro.observe(row.current)
@@ -41,7 +43,7 @@ function QuickStart({ go, createBlank, createDocument }) {
     ['paper', tr('ප්‍රශ්න පත්‍රය'), () => go('papers'), 'Word / PDF'],
     ['diary', 'Diary / Planner', () => go('diary'), 'A5 / B5 / A4'],
     ...Object.entries(PRESETS).map(([k, p]) => size(k, p.name, p.w, p.h)),
-    ['ai', tr('AI පින්තූර'), () => go('ai')], ['uploads', tr('මගේ uploads'), () => go('uploads')], ['convert', 'FM → Unicode', () => go('convert')],
+    ['ai', tr('AI පින්තූර'), () => go('ai')], ['uploads', tr('මගේ uploads'), () => go('uploads')], ['convert', 'Word ↔ PDF', () => go('convert')],
   ]
   const button = ([icon, name, act, title]) => <button key={icon} title={title} onClick={act}><QuickIcon name={icon} /><span>{name}</span></button>
   return (
@@ -111,16 +113,17 @@ function Projects({ docs, query, open, reload, onError, createNext }) {
   )
 }
 
-export default function Dashboard({ view, lang, go, user, refreshUser, createWith, open, createPaper, createNext, createBlank, createFrom, onError }) {
+export default function Dashboard({ view, lang, go, user, refreshUser, createWith, open, createPaper, createNext, createTemplate, fromTemplate, createBlank, createFrom, onError }) {
   const [docs, setDocs] = useState(null)
   const [query, setQuery] = useState('')
   const [preset, setPreset] = useState('')
   const [topic, setTopic] = useState('')
   const [look, setLook] = useState(null)
   const [aiPaper, setAiPaper] = useState(null) // { first, given }
+  const [auto, setAuto] = useState(false)
   const [film, setFilm] = useState(false)
   // Ctrl+V anywhere on these pages starts a paper from what was copied.
-  const listening = (view === 'home' || view === 'papers') && !aiPaper
+  const listening = (view === 'home' || view === 'papers') && !aiPaper && !auto
   useEffect(() => {
     if (!listening) return undefined
     const paste = (e) => { if (e.target.matches?.('input, textarea')) return; const given = textFrom(e.clipboardData); if (readPaper(given).sections.length) { e.preventDefault(); setAiPaper({ first: 'paste', given }) } }
@@ -128,7 +131,7 @@ export default function Dashboard({ view, lang, go, user, refreshUser, createWit
     return () => window.removeEventListener('paste', paste)
   }, [listening])
   const { uploadDays } = useSite()
-  const reload = useCallback(() => api('/docs').then(setDocs, (e) => onError(e.message)), [onError])
+  const reload = useCallback(() => api('/docs').then((all) => setDocs(all.filter((d) => !d.template)), (e) => onError(e.message)), [onError])
   useEffect(() => { reload() }, [reload])
   const all = findTemplates(query, preset, topic)
   const short = view === 'home' && !query
@@ -139,12 +142,18 @@ export default function Dashboard({ view, lang, go, user, refreshUser, createWit
   return (
     <>
       <section className={'welcome' + (view === 'home' ? '' : ' small')}>
-        <h1>{view === 'templates' ? tr('Template එකක් තෝරන්න') : view === 'projects' ? tr('මගේ වැඩ') : view === 'papers' ? tr('මොන වගේ paper එකක්ද?') : view === 'bank' ? tr('ප්‍රශ්න බැංකුව') : view === 'uploads' ? tr('මගේ uploads') : view === 'ai' ? tr('AI වලින් පින්තූර හදමු') : tr('{0}, අද මොනවද හදන්නේ?', user.name)}</h1>
+        <h1>{view === 'templates' ? tr('Template එකක් තෝරන්න') : view === 'projects' ? tr('මගේ වැඩ') : view === 'papers' ? tr('මොන වගේ paper එකක්ද?') : view === 'bank' ? tr('ප්‍රශ්න බැංකුව') : view === 'mytemplates' ? tr('මගේ paper templates') : view === 'uploads' ? tr('මගේ uploads') : view === 'ai' ? tr('AI වලින් පින්තූර හදමු') : tr('{0}, අද මොනවද හදන්නේ?', user.name)}</h1>
         {lists && <label className="search"><Ico name="search" /><input type="search" aria-label={tr('හොයන්න')} placeholder={tr('Templates සහ මගේ වැඩ හොයන්න')} value={query} onChange={(e) => setQuery(e.target.value)} /></label>}
       </section>
-      {(view === 'papers' || view === 'home') && !query && <div className="ai-card"><Ico name="spark" size={28} /><p className="grow"><b>{tr('ප්‍රශ්න paste කරන්න, paper එක හැදෙනවා')}</b><span>{tr('ChatGPT, Gemini, Word වලින් copy කරපු text එක දාන්න. Paper එකයි marking scheme එකයි තත්පර කිහිපයකින්.')}</span></p><span className="row wrap"><button className="gold" onClick={() => setAiPaper({ first: 'paste' })}>{tr('Text එක paste කරන්න')}</button><button onClick={() => setAiPaper({ first: 'new' })}>{tr('AI එකෙන් ප්‍රශ්න ගන්න')}</button><button onClick={() => setFilm(true)}>▶ {tr('හදන හැටි බලන්න')}</button></span></div>}
+      {(view === 'papers' || view === 'home') && !query && <><div className="make-ways">
+        <button onClick={() => setAuto(true)}><Ico name="layers" size={26} /><span><b>{tr('ඉබේ හැදෙන paper')}</b><small>{tr('ශ්‍රේණිය, පාඩම, ප්‍රශ්න ගණන දුන්නම බැංකුවෙන් හැදෙනවා')}</small></span></button>
+        <button onClick={() => setAiPaper({ first: 'file' })}><Ico name="upload" size={26} /><span><b>{tr('Word / PDF upload')}</b><small>{tr('පරණ paper එකේ ප්‍රශ්න වෙන් වෙලා එනවා')}</small></span></button>
+      </div><div className="ai-card"><Ico name="spark" size={28} /><p className="grow"><b>{tr('ප්‍රශ්න paste කරන්න, paper එක හැදෙනවා')}</b><span>{tr('ChatGPT, Gemini, Word වලින් copy කරපු text එක දාන්න. Paper එකයි marking scheme එකයි තත්පර කිහිපයකින්.')}</span></p><span className="row wrap"><button className="gold" onClick={() => setAiPaper({ first: 'paste' })}>{tr('Text එක paste කරන්න')}</button><button onClick={() => setAiPaper({ first: 'new' })}>{tr('AI එකෙන් ප්‍රශ්න ගන්න')}</button><button onClick={() => setFilm(true)}>▶ {tr('හදන හැටි බලන්න')}</button></span></div></>}
       {film && <Tutorial close={() => setFilm(false)} />}
-      {aiPaper && <AiPaper lang={lang} {...aiPaper} start={user.mine} close={() => setAiPaper(null)} doneLabel={tr('Paper එක හදන්න')} onDone={(got, medium) => { setAiPaper(null); const p = newPaper({ lang: medium }); createPaper({ ...p, header: { ...p.header, ...got.header }, sections: got.sections }, true, true) }} />}
+      {aiPaper && <AiPaper lang={lang} {...aiPaper} start={user.mine} close={() => setAiPaper(null)} doneLabel={tr('Paper එක හදන්න')} onDone={(got, medium) => { setAiPaper(null); const p = newPaper({ lang: medium }); const made = { ...p, header: { ...p.header, ...got.header }, assets: { ...p.assets, ...got.assets }, sections: got.sections }; createPaper(made, true, true); if (got.keep) saveToBank(bankItems(normalizePaper(made))).catch((e) => window.alert(tr('බැංකුවට දාන්න බැරි වුණා:') + ' ' + e.message)) }} />}
+      {auto && <AutoPaper start={user.mine} close={() => setAuto(false)} onFill={() => { setAuto(false); setAiPaper({ first: 'file' }) }} onDone={(items, about) => { setAuto(false); const p = newPaper({ lang }); createPaper(addFromBank({ ...p, header: { ...p.header, ...Object.fromEntries(Object.entries(about).filter(([, v]) => v)) }, sections: [] }, items).paper, true, true) }} />}
+      {(view === 'papers' || view === 'mytemplates') && <>{view === 'papers' && <h2>{tr('මගේ paper templates')}</h2>}<MyTemplates user={user} use={fromTemplate} open={open} create={createTemplate} onError={onError} /></>}
+      {view === 'papers' && <h2>{tr('සූදානම් templates')}</h2>}
       {view === 'papers' && <Starters createPaper={createPaper} lang={lang} user={user} go={go} />}
       {view === 'bank' && <div className="card"><Bank onError={onError} useLabel={tr('අලුත් paper එකක් හදන්න')} onUse={(items, first) => { const p = newPaper({ lang }); createPaper(addFromBank({ ...p, header: { ...p.header, subject: first?.subject || '', grade: first?.grade || '' }, sections: [] }, items).paper, true, true) }} /></div>}
       {view === 'uploads' && <div className="card uploads-page">{uploadDays > 0 && <p className="announce warn">{tr('මෙතන පින්තූර දවස් {0}කට පස්සේ ඉබේම මැකෙනවා. Save කරපු papers වල පින්තූර මැකෙන්නේ නැහැ. ඕන ඒවායේ copy එකක් තියාගන්න.', uploadDays)}</p>}<UploadButton onError={onError}>{tr('පින්තූර upload කරන්න')}</UploadButton><p className="note">{tr('මෙතන දාන පින්තූර ඔබට විතරයි පේන්නේ. හැම design එකකදීම සහ paper එකකදීම use කරන්න පුළුවන්.')}</p><LibraryGrid onError={onError} /></div>}

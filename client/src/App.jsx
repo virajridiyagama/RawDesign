@@ -1,21 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { api, download, getToken, setToken } from './api.js'
 import { TRIAL_DAYS } from './content.jsx'
 import { BRAND, Logo } from './brand.jsx'
 import { lang, setLang, tr } from './i18n.js'
-import Converter from './Converter.jsx'
-import { nextPaper, withMine } from '../../shared/paper.js'
-import DiaryMaker from './studio/DiaryMaker.jsx'
-import Dashboard, { KINDS } from './Dashboard.jsx'
-import Designer from './Designer.jsx'
+import { Guard, fetchAll, later } from './lazy.jsx'
+import { newTemplate, nextPaper, withMine } from '../../shared/paper.js'
 import { forgetLibrary } from './Library.jsx'
 import Landing from './Landing.jsx'
-import PaperStudio from './paper/PaperStudio.jsx'
 import { TypingContext } from './SInput.jsx'
 import { Announcement, InfoPage, SiteFooter, SiteHeader, useRoute } from './site.jsx'
-import Studio from './studio/Studio.jsx'
 import { blankDesign, fromOldDesign, uid, withBackground } from './studio/model.js'
 import { Ico } from './studio/shapes.jsx'
+
+const Dashboard = later(() => import('./Dashboard.jsx'))
+const PaperStudio = later(() => import('./paper/PaperStudio.jsx'))
+const Studio = later(() => import('./studio/Studio.jsx'))
+const DiaryMaker = later(() => import('./studio/DiaryMaker.jsx'))
+const Convert = later(() => import('./files/Convert.jsx'))
+const Designer = later(() => import('./Designer.jsx'))
+const KINDS = { cover: tr('Cover පිටුව'), post: 'Post design' }
+const Wait = ({ children }) => <Guard><Suspense fallback={<p className="auth">Loading…</p>}>{children}</Suspense></Guard>
 
 function Auth({ onLogin, start, back, header }) {
   const [mode, setMode] = useState(start)
@@ -167,6 +171,8 @@ export default function App() {
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', beat) }
   }, [user?.id])
 
+  useEffect(() => { if (user?.id) fetchAll() }, [user?.id])
+
   // Ctrl+P prints the open work only for Pro. Others download with the PDF button, which is counted.
   useEffect(() => { document.body.classList.toggle('may-print', Boolean(user?.pro)) }, [user?.pro])
 
@@ -208,11 +214,11 @@ export default function App() {
     const Full = doc.type === 'paper' ? PaperStudio : Studio
     return (
       <TypingContext.Provider value={sinhala}>
-        <Full key={doc.key} switchDoc={switchDoc} doc={doc} setDoc={setDoc} user={user} refreshUser={refreshUser} sinhala={sinhala} toggleSinhala={() => setSinhala(!sinhala)} back={back} leaveRef={leaveRef} />
+        <Wait><Full key={doc.key} switchDoc={switchDoc} doc={doc} setDoc={setDoc} user={user} refreshUser={refreshUser} sinhala={sinhala} toggleSinhala={() => setSinhala(!sinhala)} back={back} leaveRef={leaveRef} /></Wait>
       </TypingContext.Provider>
     )
   }
-  const side = [['home', 'home', tr('මුල් පිටුව')], ['projects', 'folder', tr('මගේ වැඩ')], ['papers', 'pencil', tr('ප්‍රශ්න පත්‍ර')], ['bank', 'book', tr('ප්‍රශ්න බැංකුව')], ['diary', 'calendar', 'Diary / Planner'], ['templates', 'grid', 'Templates'], ['uploads', 'upload', tr('මගේ uploads')], ['ai', 'spark', tr('AI පින්තූර')], ['convert', 'font', 'FM → Unicode'], ['pro', 'crown', user.trial ? tr('Trial: දවස් {0}', user.trial) : user.pro ? 'Pro (active)' : tr('Pro ගන්න')]]
+  const side = [['home', 'home', tr('මුල් පිටුව')], ['papers', 'pencil', tr('ප්‍රශ්න පත්‍ර')], ['mytemplates', 'layers', tr('මගේ templates')], ['bank', 'book', tr('ප්‍රශ්න බැංකුව')], ['projects', 'folder', tr('මගේ වැඩ')], ['uploads', 'upload', tr('මගේ uploads')], ['templates', 'grid', tr('Design templates')], ['ai', 'spark', tr('AI පින්තූර')], ['convert', 'font', 'Word ↔ PDF'], ['pro', 'crown', user.trial ? tr('Trial: දවස් {0}', user.trial) : user.pro ? 'Pro (active)' : tr('Pro ගන්න')]]
 
   return (
     <TypingContext.Provider value={sinhala}>
@@ -229,12 +235,13 @@ export default function App() {
       <main>
         {error && <p className="error card">{error}</p>}
         {sinhala && doc && <p className="hint">{tr('Singlish වලින් ගහලා space ඔබන්න: amma → අම්ම, ammaa → අම්මා, paasala → පාසල. (th=ත, t=ට, dh=ද, d=ඩ, A=ඇ, uu=ඌ, oo=ඕ, x=ං)')}</p>}
-        {doc ? <Editor doc={doc} setDoc={setDoc} back={back} leaveRef={leaveRef} refreshUser={refreshUser} onError={setError} />
+        <Wait>{doc ? <Editor doc={doc} setDoc={setDoc} back={back} leaveRef={leaveRef} refreshUser={refreshUser} onError={setError} />
           : page === 'diary' ? <DiaryMaker user={user} onError={setError} onDone={(data, title) => begin({ type: 'design', title, data, dirty: true })} />
-          : page === 'convert' ? <Converter />
+          : page === 'convert' ? <Convert refreshUser={refreshUser} />
           : <Dashboard key={page} view={page} lang={lang} go={go} user={user} refreshUser={refreshUser} open={open} onError={setError} createPaper={(data, dirty, look) => begin({ type: 'paper', title: '', data: withMine(data, user.mine, look), dirty })}
             createNext={(id) => api('/docs/' + id).then((d) => begin({ type: 'paper', ...nextPaper(d.data, d.title), dirty: true }), (e) => setError(e.message))}
-            createBlank={(w, h) => begin({ type: 'design', title: '', data: blankDesign(w, h) })} createWith={(w, h, url) => begin({ type: 'design', title: '', data: withBackground(blankDesign(w, h), url), dirty: true })} createFrom={(t) => begin({ type: 'design', title: t.name, data: t.make(t.color), dirty: true })} />}
+            createTemplate={() => begin({ type: 'paper', template: true, title: '', data: withMine(newTemplate(lang), user.mine) })} fromTemplate={(data) => begin({ type: 'paper', title: '', data: structuredClone(data), dirty: true })}
+            createBlank={(w, h) => begin({ type: 'design', title: '', data: blankDesign(w, h) })} createWith={(w, h, url) => begin({ type: 'design', title: '', data: withBackground(blankDesign(w, h), url), dirty: true })} createFrom={(t) => begin({ type: 'design', title: t.name, data: t.make(t.color), dirty: true })} />}</Wait>
       </main>
       </div>}
       {!doc && <SiteFooter />}

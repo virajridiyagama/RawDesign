@@ -27,6 +27,8 @@ import Bank, { saveToBank } from '../Bank.jsx'
 import { addFromBank, assetIds, bankItems, gradeLabel } from '../../../shared/paper.js'
 import { NUMBERS, ROOMS, TERM } from '../../../shared/paper.js'
 import { itemLabel, responseLabel } from '../../../shared/paper.js'
+import { ownHeader, toTemplate } from '../../../shared/paper.js'
+import Layout, { ItemEditor, isLayout } from './Layout.jsx'
 
 const BORDER_NAMES = { '': tr('Style එකේ විදිහට'), none: tr('නැහැ'), single: tr('තනි ඉර'), double: tr('දෙබල ඉර'), dashed: tr('කැඩි ඉර'), thick: tr('ඝන රවුම්'), corners: tr('කොන් හතර'), dots: tr('තිත්') }
 const FONT_NAMES = { sans: 'Noto Sans', serif: 'Noto Serif', abhaya: 'Abhaya', yaldevi: 'Yaldevi', gemunu: 'Gemunu' }
@@ -52,6 +54,7 @@ const HEADER = [['school', tr('පාසල / ආයතනය')], ['exam', tr('�
 const MORE = { term: [['school2', tr('ආයතනය (දෙවන භාෂාව)')], ['exam2', tr('විභාගය (දෙවන භාෂාව)')], ['subject2', tr('විෂය (දෙවන භාෂාව)')], ['time2', tr('කාලය (දෙවන භාෂාව)')], ['reading', tr('අමතර කියවීම් කාලය')]], board: [['school2', tr('ආයතනය (දෙවන භාෂාව)')], ['exam2', tr('විභාගය (දෙවන භාෂාව)')], ['reading', tr('අමතර කියවීම් කාලය')]], model: [['by', tr('සැකසුවේ (ගුරුවරයාගේ නම)')]] }
 // The second language comes right after the first.
 const headerFields = (style) => { const more = MORE[style] || []; return [...HEADER.flatMap((f) => [f, ...more.filter(([k]) => k === f[0] + '2')]), ...more.filter(([k]) => !k.endsWith('2'))] }
+const FIELD_NAMES = { ...Object.fromEntries([...HEADER, ...Object.values(MORE).flat()]), subject: tr('විෂය'), code: tr('කේතය'), paperNo: tr('පත්‍ර අංකය') }
 const NUMBER_NAMES = { '': '1.', two: '01.', round: '(01)' }
 const ROOM_NAMES = { axes: tr('ප්‍රස්තාර අක්ෂ'), graph: tr('ප්‍රස්තාර කොටු'), box: tr('හිස් කොටුවක්') }
 const SPACE_NAMES = { dots: tr('තිත් ඉරි'), rule: tr('ඉරි'), guide: tr('අත් අකුරු පේළි'), squares: tr('කොටු දැල'), box: tr('හිස් කොටුවක්'), omr: tr('පිළිතුරු රවුම්') }
@@ -124,7 +127,7 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
   const paper = normalizePaper(doc.data)
   const { header, settings: set, sections, instructions, assets } = paper
   // Stays on the Projects list after opening something from it.
-  const [tab, setTab] = useState(() => (sessionStorage.getItem('paperTab') === 'work' ? 'work' : doc.said ? 'check' : 'questions'))
+  const [tab, setTab] = useState(() => (sessionStorage.getItem('paperTab') === 'work' ? 'work' : doc.said ? 'check' : doc.template ? 'layout' : 'questions'))
   const [said, setSaid] = useState(doc.said || '') // what was just done to make this paper
   useEffect(() => { sessionStorage.removeItem('paperTab') }, [])
   const [open, setOpen] = useState(() => sections[0]?.questions[0]?.id || '')
@@ -135,7 +138,8 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
   const [bulk, setBulk] = useState(null)
   const [aiPaper, setAiPaper] = useState(null)
   const [kept, setKept] = useState('')
-  const problems = paperProblems(paper)
+  const [asTemplate, setAsTemplate] = useState(false)
+  const problems = doc.template ? [] : paperProblems(paper)
   // The four steps of a paper, in the order they are done.
   const STEPS = [['questions', set.style === 'none' ? tr('කොටස්') : tr('ප්‍රශ්න'), 'pencil'], ['header', tr('මුල් කොටස'), 'text'], ['scheme', tr('පිළිතුරු'), 'check'], ['check', tr('බලලා ගන්න'), 'eye']]
   const goTab = (k) => { setSaid(''); setTab(k); setPicked(''); setMobile('edit'); form.current?.scrollTo(0, 0) }
@@ -198,7 +202,8 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
   }, key)
   const choose = (key) => {
     const [, qid] = key.split('#')[0].split('/')
-    setSel(key); setPicked(''); setTab('questions'); if (qid) setOpen(qid)
+    setSel(key); setPicked(''); setTab((t) => (t === 'layout' ? t : 'questions')); if (qid) setOpen(qid)
+    if (key.endsWith('#box') && tab === 'questions') document.getElementById('s-' + key.split('#')[0])?.scrollIntoView({ block: 'start' })
   }
   const [selOf = '', what = ''] = sel.split('#')
   const node = () => {
@@ -214,6 +219,7 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
   const change = (next, key) => patchAt(selOf, (n) => (what === 'pic' ? { ...n, image: { ...n.image, ...next } } : { ...n, [what]: { ...n[what], ...next } }), key)
   const nudge = (dx, dy) => {
     const within = (v, low, high) => Math.min(high, Math.max(low, Math.round(v * 10) / 10))
+    if (what === 'box') { const b = { x: 0, w: 100, gap: 0, ...chosen }; return change({ ...b, x: within(b.x + dx / 6, 0, 100 - b.w), gap: within(b.gap + dy, 0, 700) }, sel + 'n') }
     const y = within((Number(chosen.y) || 0) + dy, 0, 700)
     if (what !== 'pic') return change({ x: within((Number(chosen.x) || 0) + dx, -20, 500), y }, sel + 'n')
     // A picture moves across in % of its line, starting from where it is now.
@@ -221,9 +227,10 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
     const now = chosen.x ?? (chosen.align === 'left' ? 0 : chosen.align === 'right' ? 100 - w : (100 - w) / 2)
     change({ y, ...(dx && { x: within(now + dx / 6, 0, 100 - w), align: '', side: 'below' }) }, sel + 'n')
   }
-  const home = () => change(what === 'pic' ? { x: null, y: 0, align: '' } : { x: 0, y: 0 })
+  const home = () => change(what === 'pic' ? { x: null, y: 0, align: '' } : what === 'box' ? { x: 0, w: 100, gap: 0 } : { x: 0, y: 0, w: 0 })
 
   // ---- logo, stickers and pictures on the page ----
+  const text = (value, onChange, rest) => <SInput value={value} onChange={onChange} {...rest} />
   const item = paper.decor.find((x) => x.id === picked)
   const setDecor = (id, change, key) => edit((p) => ({ ...p, decor: p.decor.map((x) => (x.id === id ? { ...x, ...change } : x)) }), key)
   const dropDecor = (id) => { edit((p) => ({ ...p, decor: p.decor.filter((x) => x.id !== id) })); setPicked('') }
@@ -232,12 +239,21 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
     const id = uid()
     const box = view.current?.getBoundingClientRect()
     const seen = box ? [...view.current.querySelectorAll('.a4')].findIndex((a) => a.getBoundingClientRect().bottom > box.top + box.height / 3) : 0
-    edit((p) => ({ ...p, decor: [...p.decor, { id, page: Math.max(0, seen), x: 620 - (p.decor.length % 5) * 24, y: 70 + (p.decor.length % 8) * 30, w: 90, color: p.settings.accent, ...what }] }))
+    edit((p) => ({ ...p, decor: [...p.decor, { page: Math.max(0, seen), x: 620 - (p.decor.length % 5) * 24, y: 70 + (p.decor.length % 8) * 30, w: 90, color: p.settings.accent, ...what, id }] }))
     setPicked(id)
   }
+  const template = (questions) => run(async () => {
+    const data = toTemplate(d.latest.current.data, questions)
+    await api('/docs', { method: 'POST', body: { type: 'paper', template: true, title: (doc.title || derived(paper)).slice(0, 160), data: { ...data, assets: usedAssets(data) } } })
+    setAsTemplate(true)
+  })()
+  const order = (up) => edit((p) => { const me = p.decor.find((x) => x.id === picked); const rest = p.decor.filter((x) => x.id !== picked); return { ...p, decor: up ? [...rest, me] : [me, ...rest] } })
   const addPicture = (file) => upload(file, (p, id, a) => ({ ...p, assets: p.assets, decor: [...p.decor, { id: uid(), kind: 'image', asset: id, page: 0, x: 580, y: 70, w: a.w > a.h ? 170 : 130 }] }))
   const addLogo = (file) => upload(file, (p, id) => ({ ...p, settings: { ...p.settings, logo: id } }))
   const fileInput = (label, onFile) => <label className="pick"><Ico name="upload" size={17} /> {label}<input type="file" accept="image/*" onChange={(e) => { if (e.target.files[0]) onFile(e.target.files[0]); e.target.value = '' }} /></label>
+
+  const itemEditor = item && <ItemEditor item={item} paper={paper} names={FIELD_NAMES} count={count} text={text} change={setDecor} order={order} header={(k, v) => edit((p) => ({ ...p, header: { ...p.header, [k]: v } }), 'h' + k)}
+    copy={() => addDecor({ ...item, x: item.x - 30, y: item.y + 30 })} drop={() => dropDecor(item.id)} />
 
   // A new sheet starts a part of its own, which can hold anything or be left empty.
   const addPage = () => { const s = { ...newSection('free', set.lang), newPage: true }; edit((p) => ({ ...p, sections: [...p.sections, s] })); setTab('questions'); requestAnimationFrame(() => document.getElementById('s-' + s.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' })) }
@@ -397,13 +413,14 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
     setMobile('edit')
     if (tab === 'scheme') return document.getElementById('ms-' + (b.q || b.section))?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     if (b.q) { setTab('questions'); setOpen(b.q); requestAnimationFrame(() => document.getElementById('q-' + b.q)?.scrollIntoView({ block: 'nearest' })) }
-    else setTab(b.section ? 'questions' : 'header')
+    else setTab(b.section ? 'questions' : b.id === 'room' ? 'layout' : 'header')
   }
   useEffect(() => {
     const key = (e) => {
       if (picked && (e.key === 'Delete' || e.key === 'Backspace') && !e.target.matches('input, textarea, select')) { e.preventDefault(); return dropDecor(picked) }
       const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
       if (chosen && arrow && !e.target.matches('input, textarea, select')) { e.preventDefault(); const by = e.shiftKey ? 16 : 3; return nudge(arrow[0] * by, arrow[1] * by) }
+      if (item && arrow && !e.target.matches('input, textarea, select')) { e.preventDefault(); const by = e.shiftKey ? 16 : 2; return setDecor(item.id, { x: item.x + arrow[0] * by, y: item.y + arrow[1] * by }, item.id + 'n') }
       if (!(e.ctrlKey || e.metaKey)) return
       const k = e.key.toLowerCase()
       if (k === '=' || k === '+') { e.preventDefault(); zoomTo((z) => z * 1.2) }
@@ -430,7 +447,6 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
   })()
 
   const starts = startNumbers(paper)
-  const text = (value, onChange, rest) => <SInput value={value} onChange={onChange} {...rest} />
   const numberBox = (label, value, onChange, max = 40) => <label className="mini">{label}<input type="number" min="0" max={max} value={value} onChange={(e) => onChange(e.target.value)} /></label>
 
   // What the student gets under a part: lines, or a place for a graph as tall as that many lines.
@@ -501,11 +517,11 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
   return (
     <div className="studio paper-studio" data-show={mobile}>
       <style>{'@page { size: A4; margin: 0; }'}</style>
-      <header className="studio-top">
+      <header className={'studio-top' + (doc.template ? ' is-template' : '')}>
         <button className="back" onClick={back}><span aria-hidden="true">←</span> {tr('ආපසු')}</button>
         <button onClick={d.undo} disabled={!d.canUndo} aria-label="Undo" title="Ctrl + Z">↶</button>
         <button onClick={d.redo} disabled={!d.canRedo} aria-label="Redo" title="Ctrl + Y">↷</button>
-        <input className="doc-title" aria-label={tr('Paper එකේ නම')} placeholder={derived(paper) || tr('නමක් දෙන්න')} maxLength={160} value={doc.title || ''} onChange={(e) => setDoc({ ...doc, title: e.target.value, dirty: true })} />
+        <input className="doc-title" aria-label={tr('Paper එකේ නම')} placeholder={(doc.template ? '' : derived(paper)) || tr('නමක් දෙන්න')} maxLength={160} value={doc.title || ''} onChange={(e) => setDoc({ ...doc, title: e.target.value, dirty: true })} />
         <span className="save-state" role="status">{d.status}</span>
         <button className="wide" onClick={toggleSinhala} title="Ctrl + M" aria-pressed={sinhala}>{sinhala ? tr('සිංහල typing') : 'English typing'}</button>
         <button className="only-small" onClick={() => setMobile(mobile === 'edit' ? 'view' : 'edit')}>{mobile === 'edit' ? tr('බලන්න') : tr('ලියන්න')}</button>
@@ -514,7 +530,7 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
       </header>
       {error && <p className="error studio-error" role="alert">{error} <button onClick={() => setError('')} aria-label={tr('වහන්න')}>✕</button></p>}
       <div className="paper-split">
-        <nav className="paper-tabs" role="tablist" aria-orientation="vertical">{STEPS.map(([k, n, icon], i) => <button key={k} role="tab" className="step" aria-selected={tab === k} onClick={() => goTab(k)}><i aria-hidden="true">{k === 'check' && problems.some((x) => x.must) ? '!' : i + 1}</i><Ico name={icon} size={21} />{n}</button>)}<hr />{[['bank', tr('බැංකුව'), 'book'], ['look', 'Design', 'palette'], ['decor', tr('සරසන්න'), 'spark'], ['work', tr('මගේ වැඩ'), 'folder']].map(([k, n, icon]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => goTab(k)}><Ico name={icon} size={21} />{n}</button>)}</nav>
+        <nav className="paper-tabs" role="tablist" aria-orientation="vertical">{STEPS.map(([k, n, icon], i) => <button key={k} role="tab" className="step" aria-selected={tab === k} onClick={() => goTab(k)}><i aria-hidden="true">{k === 'check' && problems.some((x) => x.must) ? '!' : i + 1}</i><Ico name={icon} size={21} />{n}</button>)}<hr />{[['layout', tr('සැකැස්ම'), 'shapes'], ['bank', tr('බැංකුව'), 'book'], ['look', 'Design', 'palette'], ['decor', tr('සරසන්න'), 'spark'], ['work', tr('මගේ වැඩ'), 'folder']].map(([k, n, icon]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => goTab(k)}><Ico name={icon} size={21} />{n}</button>)}</nav>
         <section className="paper-form" ref={form} onFocus={(e) => { if (e.target.matches('textarea, input:not([type]), input[type=text]')) field.current = e.target }}>
           {['questions', 'header', 'scheme'].includes(tab) && <div className="writing"><VoiceBar getField={voiceField} startLang={set.lang} /><details className="symbols-more"><summary>√ {tr('ගණිත සංකේත')}</summary><div className="symbols" role="toolbar" aria-label={tr('ගණිත සංකේත')}>{TOOLS.map(([n, s]) => <button key={n} onPointerDown={(e) => e.preventDefault()} onClick={() => insert(s)}>{n}</button>)}</div></details></div>}
 
@@ -564,21 +580,13 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
             {[['unit', tr('ඒකක පරීක්ෂණ අංක: 01. සහ (i)')], ['continuous', tr('ප්‍රශ්න අංක කොටස් හරහා දිගටම')], ['name', tr('නම සහ විභාග අංකය ලියන තැන')], ['marksTable', tr('ලකුණු දාන වගුව')], ['noWrite', tr('"Do not write" තීරුව සහ ලකුණු රවුම් (ව්‍යුහගත)')], ['key', tr('අන්තිමට පිළිතුරු පිටුවක් (බහුවරණ)')]].map(([k, n]) => <label className="tick" key={k}><input type="checkbox" disabled={k === 'key' && !user.pro} checked={Boolean(set[k])} onChange={(e) => setting({ [k]: e.target.checked })} /> {n}{k === 'key' && !user.pro && <span className="pro-tag">Pro</span>}</label>)}
           </>}
 
+          {tab === 'layout' && <>{item && itemEditor}<Layout paper={paper} template={doc.template} names={FIELD_NAMES} setting={setting} busy={busy} saved={asTemplate} save={template}
+            add={(what) => addDecor({ y: 200 + (paper.decor.length % 8) * 26, color: '#000000', ...what })} ownHead={() => edit(ownHeader)} start={() => switchDoc(null, { type: 'paper', title: '', data: structuredClone(d.latest.current.data), dirty: true })}
+            photo={fileInput(tr('Photo / Logo'), addPicture)} library={() => setLibrary('decor')} /></>}
+
           {tab === 'decor' && <>
             <p className="note">{tr('එකක් ඔබන්න. පිටුවේ ඒක ඇදලා ඕන තැනට ගෙනියන්න, කොන අල්ලලා ලොකු කරන්න.')}</p>
-            {item && <div className="decor-edit">
-              <b>{tr('තෝරපු එක')}</b>
-              {item.kind === 'text' && text(item.text, (v) => setDecor(item.id, { text: v }, item.id + 'text'), { multiline: true, rows: 2, 'aria-label': tr('අකුරු') })}
-              <label>{tr('ලොකුකම')}<input type="range" min="24" max="794" value={item.w} onChange={(e) => setDecor(item.id, { w: Number(e.target.value) }, item.id + 'w')} /></label>
-              <label>{tr('ලාවට පෙන්වන්න')}<input type="range" min="5" max="100" value={item.opacity} onChange={(e) => setDecor(item.id, { opacity: Number(e.target.value) }, item.id + 'o')} /></label>
-              <label>{tr('කරකවන්න')}<input type="range" min="-180" max="180" value={item.rot} onChange={(e) => setDecor(item.id, { rot: Number(e.target.value) }, item.id + 'r')} /></label>
-              <div className="row wrap">
-                {item.kind !== 'image' && <label className="mini">{tr('පාට')}<input type="color" value={item.color} onChange={(e) => setDecor(item.id, { color: e.target.value }, item.id + 'c')} /></label>}
-                <label className="mini">{tr('පිටුව')}<select value={Math.min(item.page, count - 1)} onChange={(e) => setDecor(item.id, { page: Number(e.target.value) })}>{Array.from({ length: count }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}</select></label>
-                <button onClick={() => addDecor({ ...item, x: item.x - 30, y: item.y + 30, id: undefined })}>{tr('Copy එකක්')}</button>
-                <button onClick={() => dropDecor(item.id)}>{tr('මකන්න')}</button>
-              </div>
-            </div>}
+            {item && itemEditor}
             <h3>{tr('අකුරු stickers')}</h3>
             <div className="choice">{STICKER_WORDS.map(([si, en]) => <button key={en} onClick={() => addDecor({ kind: 'text', text: set.lang === 'en' ? en : si, w: 200, x: 520 })}>{set.lang === 'en' ? en : si}</button>)}<button onClick={() => addDecor({ kind: 'text', text: tr('මෙතන ලියන්න'), w: 200, x: 520 })}>+ {tr('මගේම අකුරු')}</button></div>
             <h3>{tr('පින්තූර')}</h3>
@@ -589,6 +597,7 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
 
           {tab === 'questions' && <>
             <button className="ai-open" onClick={() => setAiPaper({ first: 'paste' })}><Ico name="spark" size={20} /><span><b>{tr('ප්‍රශ්න paste කරන්න')}</b><small>{tr('ChatGPT, Gemini, Word වලින් copy කරලා. Ctrl + V එබුවත් ඇති.')}</small></span></button>
+            <button className="ai-open" onClick={() => setAiPaper({ first: 'file' })}><Ico name="upload" size={20} /><span><b>{tr('Word / PDF upload')}</b><small>{tr('පරණ paper එකේ ප්‍රශ්න වෙන් වෙලා එනවා')}</small></span></button>
             <details className="add-sec" open={sections.length === 0 || undefined}><summary><b>{tr('කොටසක් දාන්න')}</b></summary>
               <p className="note">{tr('ඔබන්න, හරි page එකේ ඕන තැනට ඇදලා දාන්න.')}</p>
               <div className="tiles">
@@ -636,14 +645,15 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
             <button title="Ctrl + 0" onClick={() => zoomTo(1)}>{tr('පළලට')}</button><button onClick={fitPage}>{tr('මුළු පිටුව')}</button></div>
           {!sections.length && <p className="drop-hint">{tr('හිස් document එකක්. කොටසක් හරි photo / scan එකක් හරි මේ පිටුවට ඇදලා දාන්න.')}</p>}
           {chosen && tab !== 'scheme' && <div className="pic-bar">
-            <b>{what === 'pic' ? tr('පින්තූරය') : what === 'ap' ? tr('පිළිතුරු') : tr('ප්‍රශ්නය')}</b>
+            <b>{what === 'box' ? tr('කොටස') : what === 'pic' ? tr('පින්තූරය') : what === 'ap' ? tr('පිළිතුරු') : tr('ප්‍රශ්නය')}</b>
             {[['←', -8, 0, tr('වමට')], ['↑', 0, -8, tr('උඩට')], ['↓', 0, 8, tr('යටට')], ['→', 8, 0, tr('දකුණට')]].map(([n, x, y, name]) => <button key={n} aria-label={name} title={name} onClick={() => nudge(x, y)}>{n}</button>)}
             {what === 'pic' && <>{[['left', tr('වමට')], ['', tr('මැදට')], ['right', tr('දකුණට')]].map(([k, n]) => <button key={k} aria-pressed={chosen.x == null && (chosen.align || '') === k} onClick={() => change({ align: k, x: null })}>{n}</button>)}
               <button disabled={!chosen.r} onClick={() => change({ r: null })}>{tr('මුල් හැඩය')}</button></>}
+            {what !== 'pic' && <label className="mini">{tr('පළල')}<input type="range" min={what === 'box' ? 25 : 60} max={what === 'box' ? 100 - (chosen.x || 0) : 680} value={chosen.w || (what === 'box' ? 100 : 680)} onChange={(e) => change(what === 'box' ? { x: 0, gap: 0, ...chosen, w: Number(e.target.value) } : { w: Number(e.target.value) }, sel + 'w')} /></label>}
             <button onClick={home}>{tr('මුල් තැන')}</button>
             <button onClick={() => setSel('')}>✓ {tr('හරි')}</button>
           </div>}
-          <div className="paper-zoom" style={{ zoom: scale * zoom }}><PaperPages key={tab === 'scheme' ? 'scheme' : 'paper'} scheme={tab === 'scheme'} movable={tab !== 'scheme'} free={!user.pro} data={doc.data} onPick={pick} active={tab === 'questions' ? open : ''} onPages={setCount} pageEdit={tab === 'scheme' ? null : { selected: sel, select: choose, change: patchAt }} decorEdit={tab === 'scheme' ? null : { selected: picked, select: (id) => { setPicked(id); setSel(''); setTab('decor') }, change: setDecor }} /></div>
+          <div className="paper-zoom" style={{ zoom: scale * zoom }}><PaperPages key={tab === 'scheme' ? 'scheme' : 'paper'} scheme={tab === 'scheme'} movable={tab !== 'scheme'} free={!user.pro} data={doc.data} onPick={pick} active={tab === 'questions' ? open : ''} onPages={setCount} pageEdit={tab === 'scheme' ? null : { selected: sel, select: choose, change: patchAt, room: (room, key) => edit((p) => ({ ...p, settings: { ...p.settings, room } }), key), roomName: tr('ප්‍රශ්න මෙතනින් පටන් ගන්නවා') }} decorEdit={tab === 'scheme' ? null : { selected: picked, names: sheets ? undefined : FIELD_NAMES, select: (id) => { setPicked(id); setSel(''); setTab((t) => (t === 'layout' || isLayout(paper.decor.find((x) => x.id === id)) ? 'layout' : 'decor')) }, change: setDecor }} /></div>
         </section>
       </div>
       {taking && <Take first={taking} count={count} scheme={tab === 'scheme'} user={user} busy={busy} close={() => setTaking('')} onPdf={pdf} onWord={word} />}
@@ -656,7 +666,7 @@ export default function PaperStudio({ doc, setDoc, user, refreshUser, leaveRef, 
           const list = p.sections.filter((s) => s.type === 'free' || s.type === 'task' || s.passage || s.words || s.table || s.image || s.questions.some((q) => q.image || q.text?.trim() || q.options?.some(Boolean) || q.parts?.some((x) => x.text?.trim() || x.image) || q.statements?.some(Boolean)))
           // More of a kind that is already there joins it.
           for (const g of got.sections) { const at = list.findLastIndex((s) => s.type === g.type && !s.passage && !s.words && !s.table && !s.image); if (at < 0) list.push(g); else list[at] = { ...list[at], questions: [...list[at].questions, ...g.questions] } }
-          return { ...p, header: { ...p.header, ...Object.fromEntries(Object.entries(got.header).filter(([k, v]) => v && !p.header[k])) }, sections: list }
+          return { ...p, assets: { ...p.assets, ...got.assets }, header: { ...p.header, ...Object.fromEntries(Object.entries(got.header).filter(([k, v]) => v && !p.header[k])) }, sections: list }
         })
         setOpen(got.sections[0].questions[0].id)
       }} />}

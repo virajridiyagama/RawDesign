@@ -21,9 +21,10 @@ const docSchema = new mongoose.Schema({
   owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   type: { type: String, enum: ['paper', 'cover', 'post', 'design'], required: true },
   title: { type: String, default: '', maxlength: 160 },
+  template: { type: Boolean, default: false }, // a paper layout the teacher starts new papers from
   folder: { type: String, default: '', maxlength: 40 }, // the teacher's own grouping
   thumb: { type: String, default: '' }, // small JPEG data URL for the project list
-  data: { type: mongoose.Schema.Types.Mixed, required: true },
+  data: { type: mongoose.Schema.Types.Mixed, required: true }, // packed, see pack.js; plain in older ones
 }, { timestamps: true, minimize: false })
 
 // A teacher's own picture library, shared by every design and paper.
@@ -31,7 +32,7 @@ const uploadSchema = new mongoose.Schema({
   owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   name: { type: String, default: '', maxlength: 120 },
   thumb: { type: String, default: '' },
-  url: { type: String, required: true },
+  url: { type: mongoose.Schema.Types.Mixed, required: true }, // packed, see pack.js; a plain data URL in older ones
   w: Number,
   h: Number,
 }, { timestamps: true })

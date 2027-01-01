@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import mongoose from 'mongoose'
 import { Question } from './models.js'
 import { SECTION_TYPES, isAnswered, newPaper, normalizePaper } from '../shared/paper.js'
+import { pack, unpack } from './pack.js'
 import { parseRich, plain } from '../shared/rich.js'
 
 export const BANK = { free: { count: 50, bytes: 5e6 }, pro: { count: 2000, bytes: 25e6 } }
@@ -50,7 +51,7 @@ export function bankRoutes(app, { auth, wrap, fail, log, isPro, isImage }) {
     for (const x of items) {
       if (seen.has(x.hash)) { skipped++; continue }
       if (count >= most || bytes + x.size > space) { full = true; break }
-      await Question.create({ owner: req.user._id, ...x })
+      await Question.create({ owner: req.user._id, ...x, assets: x.picture ? await pack(x.assets) : {} })
       seen.add(x.hash); count++; added++; bytes += x.size
     }
     if (added) log(req.user, 'save', 'question bank: ' + added)
@@ -64,7 +65,7 @@ export function bankRoutes(app, { auth, wrap, fail, log, isPro, isImage }) {
     for (const id of ids) {
       const q = await Question.findOne(owned(req, id))
       if (!q) continue
-      found.push({ type: q.type, whole: q.whole, data: q.data, assets: q.assets })
+      found.push({ type: q.type, whole: q.whole, data: q.data, assets: await unpack(q.assets) })
       if (!req.body.look) await Question.updateOne({ _id: q._id }, { used: (q.used || 0) + 1, usedAt: new Date() })
     }
     return found.length ? res.json(found) : fail(res, 404, 'හමු නොවුණි.')

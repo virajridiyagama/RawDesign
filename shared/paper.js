@@ -61,11 +61,24 @@ export function newQuestion(type, options = 5) {
 export const newSection = (type, lang = 'si') => ({ id: uid(), type, title: SECTION_TYPES[type][lang], marks: '', questions: type === 'task' || type === 'free' ? [] : [newQuestion(type)], ...(type === 'task' && { space: { kind: 'rule', n: 8 } }) })
 
 const newHeader = { school: '', exam: '', grade: '', subject: '', time: '', paperNo: '', code: '', marks: '', topic: '', school2: '', exam2: '', subject2: '', time2: '', reading: '', by: '' }
-const SETTINGS = { style: 'exam', unit: false, lang: 'si', cols: 1, noWrite: false, size: 13, continuous: true, name: false, marksTable: false, key: false, watermark: '', accent: '#1433c4', border: '', borderColor: '#000000', font: 'sans', logo: '', numbers: '', cover: false }
+const SETTINGS = { style: 'exam', unit: false, lang: 'si', cols: 1, noWrite: false, size: 13, continuous: true, name: false, marksTable: false, key: false, watermark: '', accent: '#1433c4', border: '', borderColor: '#000000', font: 'sans', logo: '', numbers: '', cover: false, room: 0, pad: 58 }
 export const newPaper = (settings = {}) => ({
   header: { ...newHeader },
   settings: { ...SETTINGS, ...settings }, instructions: [], assets: {}, sections: [newSection('mcq', settings.lang)],
 })
+
+// Things placed freely on a page. `text` and `box` are the same thing: words, a frame, or both.
+export const FREE_KINDS = ['icon', 'image', 'text', 'box', 'lines', 'table']
+const HEAD_KEYS = new RegExp('\\{(' + [...Object.keys(newHeader), 'page', 'pages'].join('|') + ')\\}', 'g')
+export const headKeys = (text) => [...new Set([...String(text || '').matchAll(HEAD_KEYS)].map((m) => m[1]))]
+// Puts the paper's own details where a box says {subject}. Nothing is printed when all of them are missing.
+// `names` is given while editing, to show what will come there.
+export function fillHead(text, paper, { page = 1, pages = 1, names } = {}) {
+  const value = (k) => (k === 'page' ? String(page) : k === 'pages' ? String(pages) : k === 'grade' ? gradeLabel(paper.header.grade, paper.settings.lang) : String(paper.header[k] ?? '')).trim()
+  const keys = headKeys(text)
+  if (keys.length && !names && keys.every((k) => !value(k))) return ''
+  return String(text || '').replace(HEAD_KEYS, (_, k) => value(k) || (names ? `‹${names[k] || k}›` : ''))
+}
 
 // An empty document with no printed header: the teacher adds the parts.
 export const newBlank = (lang) => ({ ...newPaper({ lang, style: 'none' }), sections: [] })
@@ -73,6 +86,7 @@ export const newBlank = (lang) => ({ ...newPaper({ lang, style: 'none' }), secti
 // Fills in everything a paper saved by an older version (or damaged by hand) does not have.
 export function normalizePaper(p) {
   const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : [])
+  const hex = (v, or) => (/^#[0-9a-f]{6}$/i.test(v) ? v : or)
   const old = !p?.settings
   const settings = { ...SETTINGS, ...(old && { style: 'classic', continuous: false, name: true }), ...p?.settings }
   if (!STYLES.includes(settings.style)) settings.style = 'classic'
@@ -85,10 +99,17 @@ export function normalizePaper(p) {
   if (!/^#[0-9a-f]{6}$/i.test(settings.borderColor)) settings.borderColor = '#000000'
   const num = (v, low, high, or) => (Number.isFinite(Number(v)) ? Math.min(high, Math.max(low, Number(v))) : or)
   // Stickers, pictures and words placed freely on a page, in A4 pixels (794 x 1123).
-  const decor = list(p?.decor).filter((x) => ['icon', 'image', 'text'].includes(x.kind)).slice(0, 200).map((x, i) => ({
+  const decor = list(p?.decor).filter((x) => FREE_KINDS.includes(x.kind)).slice(0, 200).map((x, i) => ({
     ...x, id: x.id || `d${i}`, page: Math.floor(num(x.page, 0, 99, 0)), x: num(x.x, -100, 794, 0), y: num(x.y, -100, 1123, 0), w: num(x.w, 16, 794, 80), h: x.h ? num(x.h, 16, 1123, 80) : 0, opacity: num(x.opacity, 5, 100, 100), rot: num(x.rot, -180, 180, 0),
     color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#000000', text: String(x.text ?? '').slice(0, 300),
+    size: x.size ? num(x.size, 7, 90, 14) : 0, line: num(x.line, 0, 10, 0), round: num(x.round, 0, 80, 0), fill: hex(x.fill, ''), align: ['left', 'right'].includes(x.align) ? x.align : '', light: Boolean(x.light), every: Boolean(x.every), dash: Boolean(x.dash),
+    ...(x.kind === 'table' && { rows: Math.floor(num(x.rows, 1, 30, 2)), cols: Math.floor(num(x.cols, 1, 12, 3)), cells: (Array.isArray(x.cells) ? x.cells : []).slice(0, 30).map((r) => (Array.isArray(r) ? r.slice(0, 12).map((c) => String(c ?? '').slice(0, 200)) : [])) }),
   }))
+  // Where the first questions begin on page one, and how far the words stay from the sides of the paper.
+  settings.room = Math.round(num(settings.room, 0, 900, 0))
+  settings.pad = Math.round(num(settings.pad, 30, 120, 58))
+  // A part made narrower than the page: x and w in % of the line, gap is the room left above it.
+  const placed = (b) => { if (!b || typeof b !== 'object') return null; const w = num(b.w, 25, 100, 100); return { w, x: num(b.x, 0, 100 - w, 0), gap: num(b.gap, 0, 700, 0) } }
   const points = (v) => list(v).slice(0, 30).map((x, i) => ({ id: x.id || `m${i}`, text: String(x.text ?? ''), marks: String(x.marks ?? '').slice(0, 20) }))
   const part = (x, i) => ({ lines: 0, marks: '', ...x, id: x.id || `p${i}`, subs: list(x.subs).map((s, k) => ({ lines: 0, marks: '', ...s, id: s.id || `s${k}`, items: list(s.items).slice(0, 12).map((t, m) => ({ text: '', lines: 0, ...t, id: t.id || `i${m}` })) })) })
   return {
@@ -96,7 +117,7 @@ export function normalizePaper(p) {
     header: { ...newHeader, ...p?.header }, settings, decor, assets: p?.assets && typeof p.assets === 'object' ? p.assets : {},
     instructions: Array.isArray(p?.instructions) ? p.instructions.map(String) : [],
     sections: list(p?.sections).filter((s) => SECTION_TYPES[s.type]).map((s, i) => ({
-      ...s, points: points(s.points), table: s.table && Array.isArray(s.table.head) ? { head: s.table.head.slice(0, 8).map(String), rows: Math.min(30, Math.max(0, Math.floor(Number(s.table.rows) || 0))), cells: (Array.isArray(s.table.cells) ? s.table.cells : []).slice(0, 30).map((r) => (Array.isArray(r) ? r.slice(0, 8).map((x) => String(x ?? '')) : [])) } : null,
+      ...s, box: placed(s.box), points: points(s.points), table: s.table && Array.isArray(s.table.head) ? { head: s.table.head.slice(0, 8).map(String), rows: Math.min(30, Math.max(0, Math.floor(Number(s.table.rows) || 0))), cells: (Array.isArray(s.table.cells) ? s.table.cells : []).slice(0, 30).map((r) => (Array.isArray(r) ? r.slice(0, 8).map((x) => String(x ?? '')) : [])) } : null,
       space: SPACES.includes(s.space?.kind) ? { kind: s.space.kind, n: Math.min(60, Math.max(1, Math.floor(Number(s.space.n) || 1))) } : null, id: s.id || `x${i}`, questions: list(s.questions).map((q, k) => ({ ...q, id: q.id || `q${k}`, points: points(q.points), ...(s.type === 'mcq' && { options: Array.isArray(q.options) ? q.options : [] }), ...(hasParts(s.type) && { parts: list(q.parts).map(part) }), ...(s.type === 'multi' && { statements: [0, 1, 2, 3].map((n) => String(q.statements?.[n] ?? '')) }) })),
     })),
   }
@@ -217,7 +238,8 @@ export function marksClash(q, type) {
 }
 
 // The paper with everything only the students need taken off.
-export const schemePaper = (paper) => ({ ...paper, instructions: [], decor: [], settings: { ...paper.settings, name: false, marksTable: false, noWrite: false, key: false, cover: false, cols: 1 } })
+// A heading the teacher made from boxes stays on it.
+export const schemePaper = (paper) => ({ ...paper, instructions: [], decor: paper.settings.room ? paper.decor.filter((d) => d.every || (!d.page && d.y < 50 + paper.settings.room)) : [], settings: { ...paper.settings, name: false, marksTable: false, noWrite: false, key: false, cover: false, cols: 1 } })
 
 // The scheme as a list of rows, drawn on the page and written to Word from the same list.
 export function schemeRows(paper) {
@@ -355,14 +377,30 @@ export const nextNumber = (text) => String(text || '').replace(/(^|\D)(\d{1,3})(
 // The same layout with the questions and answers taken out. `full` gives how many of each: a number, or { n, or: [places that are another choice] }.
 export function emptied(paper, full) {
   const none = { text: '', image: undefined, ans: '', ansImage: undefined, points: [] }
-  const bare = (q, type) => ({ ...q, ...none, id: uid(), aim: '', outcomes: '', note: '', optionImages: undefined, correct: null, ...(q.options && { options: q.options.map(() => '') }), ...(q.statements && { statements: type === 'multi' ? ['', '', '', ''] : undefined }), ...(q.choices && { choices: '' }), ...('answer' in q && { answer: '' }), ...(hasParts(type) && { parts: q.parts.map((p) => ({ ...p, ...none, id: uid(), subs: p.subs.map((x) => ({ ...x, ...none, id: uid(), items: (x.items || []).map((t) => ({ ...t, ...none, id: uid() })) })) })) }) })
-  return { ...paper, header: { ...paper.header, topic: '' }, sections: paper.sections.map((s, i) => ({ ...s, ans: '', ansImage: undefined, points: [], passage: s.passage ? '' : s.passage, words: s.words ? '' : s.words, table: s.table && { ...s.table, head: s.table.head.map(() => ''), cells: [] }, questions: Array.from({ length: s.questions.length ? full?.[i]?.n || full?.[i] || s.questions.length : 0 }, (_, k) => ({ ...bare(s.questions[0], s.type), or: full?.[i] ? Boolean(full[i].or?.includes(k)) : isOr(s, k) })) })) }
+  const bare = (q, type, marks) => ({ ...q, ...none, marks: q.marks || marks, id: uid(), aim: '', outcomes: '', note: '', optionImages: undefined, correct: null, ...(q.options && { options: q.options.map(() => '') }), ...(q.statements && { statements: type === 'multi' ? ['', '', '', ''] : undefined }), ...(q.choices && { choices: '' }), ...('answer' in q && { answer: '' }), ...(hasParts(type) && { parts: q.parts.map((p) => ({ ...p, ...none, id: uid(), subs: p.subs.map((x) => ({ ...x, ...none, id: uid(), items: (x.items || []).map((t) => ({ ...t, ...none, id: uid() })) })) })) }) })
+  return { ...paper, header: { ...paper.header, topic: '' }, sections: paper.sections.map((s, i) => ({ ...s, ans: '', ansImage: undefined, points: [], passage: s.passage ? '' : s.passage, words: s.words ? '' : s.words, table: s.table && { ...s.table, head: s.table.head.map(() => ''), cells: [] }, questions: Array.from({ length: s.questions.length ? full?.[i]?.n || full?.[i] || s.questions.length : 0 }, (_, k) => ({ ...bare((!full?.[i] && s.questions[k]) || s.questions[0], s.type, s.questions[0].marks), or: full?.[i] ? Boolean(full[i].or?.includes(k)) : isOr(s, k) })) })) }
 }
 export function nextPaper(data, title) {
   const old = normalizePaper(data)
   const paper = emptied(old)
   return { title: title ? nextNumber(title) : '', data: { ...paper, header: { ...paper.header, exam: nextNumber(old.header.exam) } } }
 }
+
+// ---- the teacher's own templates ----
+// The printed heading, remade from boxes that can be moved and pulled to any size.
+export function ownHeader(paper) {
+  const box = (text, x, y, w, h, more) => ({ id: uid(), kind: 'box', page: 0, text, x, y, w, h, size: 14, color: '#000000', opacity: 100, rot: 0, ...more })
+  const w = WORDS[paper.settings.lang]
+  const logo = paper.settings.logo ? [{ id: uid(), kind: 'image', asset: paper.settings.logo, page: 0, x: 58, y: 58, w: 66 }] : []
+  const heads = [
+    box('{school}', 137, 58, 520, 38, { size: 22 }), box('{exam}', 137, 98, 520, 30, { size: 16 }),
+    box('{grade}', 58, 138, 190, 42, { line: 1.5, round: 8 }), box('{subject} {paperNo}', 258, 138, 278, 42, { line: 1.5, round: 8, size: 18 }), box(w.time + ' : {time}', 546, 138, 190, 42, { line: 1.5, round: 8 }),
+  ]
+  return { ...paper, decor: [...logo, ...heads, ...(paper.decor || [])], settings: { ...paper.settings, style: 'none', logo: '', room: 132 } }
+}
+export const newTemplate = (lang = 'si') => ownHeader({ ...newPaper({ lang }), sections: [newSection('mcq', lang), newSection('structured', lang)], decor: [] })
+// What is kept of a paper as a template: its layout only, or its questions too.
+export const toTemplate = (data, questions) => { const p = normalizePaper(data); return questions ? p : emptied(p) }
 
 // What the teacher saved about the class, put on a new paper. `look` also brings the usual design.
 export function withMine(paper, mine, look) {

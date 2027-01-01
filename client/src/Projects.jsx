@@ -12,7 +12,7 @@ export default function ProjectsPanel({ query = '', open, currentId, onRenamed, 
   const [find, setFind] = useState('')
   const [type, setType] = useState('')
   const [folder, setFolder] = useState('')
-  const reload = useCallback(() => api('/docs').then(setDocs, (e) => onError(e.message)), [onError])
+  const reload = useCallback(() => api('/docs').then((all) => setDocs(all.filter((d) => !d.template)), (e) => onError(e.message)), [onError])
   useEffect(() => { reload() }, [reload])
   const act = (fn) => fn().catch((e) => onError(e.message)).then(reload)
 
