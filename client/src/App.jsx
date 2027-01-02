@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { api, download, getToken, setToken } from './api.js'
 import { TRIAL_DAYS } from './content.jsx'
+import AuthShow from './AuthShow.jsx'
 import { BRAND, Logo } from './brand.jsx'
 import { lang, setLang, tr } from './i18n.js'
 import { Guard, fetchAll, later } from './lazy.jsx'
@@ -36,7 +37,7 @@ function Auth({ onLogin, start, back, header }) {
     } catch (err) { setError(err.message) }
   }
   return (
-    <>{header}<div className="auth-page"><form className="card auth" onSubmit={submit}>
+    <>{header}<div className="auth-page calm"><div className="auth-two"><AuthShow /><form className="card auth" onSubmit={submit}>
       <Logo />
       <h1>{mode === 'login' ? tr('ආයුබෝවන්, ගුරුතුමනි') : tr('Account එකක් හදමු')}</h1>
       <p>{tr('ප්‍රශ්න පත්‍ර, cover පිටු සහ post එකම තැනකින්.')}</p>
@@ -51,7 +52,7 @@ function Auth({ onLogin, start, back, header }) {
         {mode === 'login' ? tr('අලුත් account එකක්') : tr('දැනටමත් account එකක් තියෙනවා')}
       </button>
       <button type="button" className="link" onClick={back}>{tr('← මුල් පිටුවට')}</button>
-    </form></div><SiteFooter /></>
+    </form></div></div><SiteFooter /></>
   )
 }
 

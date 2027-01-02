@@ -1126,6 +1126,22 @@ const EN = {
   'කෙටි ප්‍රශ්න 10ක්, පත්‍රයේම ලියන ඉඩ. සතියේ test එකකට හොඳයි': "10 short questions with room to write. Good for a weekly test",
   'Combined Maths – B කොටස': "Combined Maths – Part B",
   'ප්‍රශ්න 11 – 17, (a)(i) කොටස්, සූත්‍ර': "Questions 11 – 17, (a)(i) parts, formulas",
+  '1. ශාක ආහාර නිපදවන ක්‍රියාවලිය කුමක්ද? (1) ශ්වසනය (2) ප්‍රභාසංශ්ලේෂණය': "1. What is the process by which plants make food? (1) Respiration (2) Photosynthesis",
+  '3. ආනත තලයේ වස්තුවට බලපාන බල ලකුණු කරන්න.': "3. Mark the forces acting on the object on the inclined plane.",
+  '(2) ප්‍රභාසංශ්ලේෂණය': "(2) Photosynthesis",
+  'ආලෝකය': "Light",
+  'ලකුණු {0}': "{0} marks",
+  'එකතුව': "Total",
+  'ChatGPT, Word, WhatsApp. ඕන තැනකින් ගත්ත text එක අංක, රූප සටහන් එක්ක A4 පිටුවකට එනවා.': "Text from ChatGPT, Word, WhatsApp or anywhere else becomes an A4 page, with numbers and diagrams.",
+  'ප්‍රශ්න බැංකුවෙන් ඉබේ හැදෙන paper': "A paper made for you from the question bank",
+  'ශ්‍රේණිය, පාඩම, ප්‍රශ්න ගණන දෙන්න. ඔබේ බැංකුවෙන් paper එක හැදෙනවා.': "Give the grade, the lesson and the number of questions. The paper is made from your bank.",
+  'A/L සහ O/L විලාසයේ templates': "A/L and O/L style templates",
+  'Physics, Chemistry, Combined Maths, වාර විභාග. එකක් තෝරලා ඔබේ ප්‍රශ්න දාන්න.': "Physics, Chemistry, Combined Maths and term tests. Choose one and put in your questions.",
+  'සිංහල keyboard එකක් ඉගෙන ගන්න ඕන නැහැ.': "There is no need to learn a Sinhala keyboard.",
+  'Tute කවර සහ class posts': "Tute covers and class posts",
+  'නම සහ විෂය දාන්න. Print කරන්න හෝ Facebook, WhatsApp වලට දාන්න ලෑස්තියි.': "Put in your name and subject. Ready to print, or to share on Facebook and WhatsApp.",
+  'පිළිතුරු පත්‍රයත් එක්කම': "The marking scheme comes with it",
+  'නිවැරදි පිළිතුර ලකුණු කරන්න. Marking scheme එක paper එකත් එක්කම හැදෙනවා.': "Mark the right answers. The marking scheme is made together with the paper.",
 }
 
 const read = () => { try { return localStorage.getItem('lang') === 'en' ? 'en' : 'si' } catch { return 'si' } }
